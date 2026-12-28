@@ -61,6 +61,49 @@
   text-align: center;
 }
 
+/* The spells step. The counts stay in view while the list scrolls. */
+.improved-chargen-wizard .improved-chargen-spell-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 0.25rem 1rem;
+  font-size: var(--font-size-14);
+}
+
+.improved-chargen-wizard .improved-chargen-spell-counts .done strong {
+  color: var(--dnd5e-color-gold);
+}
+
+/* Hidden rather than removed, so the window keeps its height. */
+.improved-chargen-wizard .improved-chargen-spells-done {
+  visibility: hidden;
+}
+
+.improved-chargen-wizard .improved-chargen-spells {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 55vh;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.improved-chargen-wizard .improved-chargen-spells .item {
+  align-items: center;
+}
+
+.improved-chargen-wizard .improved-chargen-spells .improved-chargen-prepare {
+  flex: 0 0 2rem;
+}
+
+.improved-chargen-wizard .improved-chargen-spells .improved-chargen-prepare[aria-pressed="true"] {
+  color: var(--dnd5e-color-gold);
+}
+
+.improved-chargen-wizard .improved-chargen-spells .improved-chargen-prepare:disabled {
+  opacity: 0.35;
+}
+
 /* The system's background step: gray out what the background can't raise. */
 .improved-chargen-background .ability-scores li:has(.delta .fa-lock) {
   opacity: 0.35;

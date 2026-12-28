@@ -1,0 +1,43 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow standard-form">
+      {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+      <p>{{hint}}{{#if hasBook}} {{localize "IMPROVED_CHARGEN.Wizard.Spells.BookHint"}}{{/if}}</p>
+      <div class="improved-chargen-spell-counts" aria-live="polite">
+        {{#each counts}}
+        <span {{#if done}}class="done"{{/if}}>{{localize label}} <strong>{{text}}</strong></span>
+        {{/each}}
+      </div>
+      <div class="improved-chargen-spells">
+        {{#each sections}}
+        <div class="items-section card">
+          <div class="items-header header"><h4 class="item-name">{{label}}</h4></div>
+          <ul class="item-list unlist">
+            {{#each spells}}
+            <li class="item flexrow" data-uuid="{{uuid}}">
+              <div class="item-name flexrow" data-action="viewSpell" data-tooltip-html="{{tooltip}}" data-tooltip-class="dnd5e2 dnd5e-tooltip item-tooltip document-tooltip" data-tooltip-direction="RIGHT">
+                <img class="gold-icon" src="{{img}}" alt="">
+                <div class="name-stacked">
+                  <div class="title">{{name}}</div>
+                  <div class="subtitle">{{#if owned}}{{localize "IMPROVED_CHARGEN.Wizard.Spells.Owned"}}{{else}}{{details}}{{/if}}</div>
+                </div>
+              </div>
+              {{#if canPrepare}}
+              <button type="button" class="unbutton control-button improved-chargen-prepare" name="{{uuid}}-prepare" data-action="prepare" data-tooltip aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Spells.Prepare" spell=name}}" aria-pressed="{{prepared}}" {{#if prepareDisabled}}disabled{{/if}}><i class="{{#if prepared}}fa-solid{{else}}fa-regular{{/if}} fa-sun" inert></i></button>
+              {{/if}}
+              <div class="item-controls flexrow">
+                <dnd5e-checkbox name="{{uuid}}" aria-label="{{name}}" {{#if checked}}checked{{/if}} {{#if disabled}}disabled{{/if}}></dnd5e-checkbox>
+              </div>
+            </li>
+            {{/each}}
+          </ul>
+        </div>
+        {{/each}}
+      </div>
+      <p class="hint {{#unless unfinished}}improved-chargen-spells-done{{/unless}}">{{localize "IMPROVED_CHARGEN.Wizard.Spells.Later"}}</p>
+    </div>
+  </div>
+  <nav class="flexrow">
+    <button type="submit"><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+  </nav>
+</div>

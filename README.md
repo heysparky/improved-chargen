@@ -7,4 +7,5 @@ A Foundry VTT v14 module that adds a step-by-step character creation wizard to t
 - Players don't need permission to create actors. The GM's Foundry creates the finished character for them, or does it when the GM next logs in.
 - At the end, players can roll or choose a word for how each score shows, saved in Personality Traits. The words come from the ability score tables in the 2024 Player's Handbook module, if you own it, or from lists you type.
 - The GM chooses what players can do in **Game Settings > Configure Settings > Improved Chargen > Character Creation Options**, and can preview the wizard there without saving anything.
-- Starting equipment and spells are chosen on the character sheet afterwards.
+- Characters whose class casts spells choose cantrips and spells next, by level, from their class's list in the compendiums they can see. Wizards fill a spellbook and mark which spells are prepared.
+- Starting equipment is chosen on the character sheet afterwards.
