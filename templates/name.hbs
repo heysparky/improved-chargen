@@ -1,0 +1,22 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        <div class="improved-chargen-name">
+          <label for="improved-chargen-character-name">{{localize "IMPROVED_CHARGEN.Wizard.Name.Question"}}</label>
+          <input type="text" id="improved-chargen-character-name" name="name" value="{{name}}" placeholder="{{defaultName}}" autocomplete="off" autofocus>
+          {{#if last}}<p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Name.LastHint"}}</p>{{/if}}
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    {{#if last}}
+    <button type="submit"><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
+    {{else}}
+    <button type="button" name="later" data-action="later"><i class="fa-solid fa-clock" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Name.Later"}}</button>
+    <button type="submit" {{#unless canFinish}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+    {{/if}}
+  </nav>
+</div>

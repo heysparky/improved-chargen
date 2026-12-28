@@ -25,9 +25,15 @@
         "Order3": "Roll 3d6",
         "DownTheLine": "Roll 3d6 down the line"
       },
+      "Name": {
+        "Subtitle": "Name • Step 1 of 5",
+        "SubtitleLast": "Name",
+        "Question": "What is your character's name?",
+        "Later": "Come back to it",
+        "LastHint": "Still not sure? Leave this empty and rename them on the character sheet."
+      },
       "Scores": {
-        "Subtitle": "Ability Scores • Step 1 of 4",
-        "Name": "Name",
+        "Subtitle": "Ability Scores • Step 2 of 5",
         "Level": "Level",
         "Method": "Method",
         "Place": "Choose a number for each ability",
@@ -46,9 +52,9 @@
         "Lower": "Lower {ability}"
       },
       "Choose": {
-        "Species": "Step 2 of 4: choose a species.",
-        "Background": "Step 3 of 4: choose a background.",
-        "Class": "Step 4 of 4: choose a class."
+        "Species": "Step 3 of 5: choose a species.",
+        "Background": "Step 4 of 5: choose a background.",
+        "Class": "Step 5 of 5: choose a class."
       },
       "Customize": {
         "Label": "Customize",

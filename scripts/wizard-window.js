@@ -39,8 +39,13 @@ export class WizardWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return frame;
   }
 
-  static async #onSubmit() {
+  /** Close the window and go on to the next step. */
+  async finish() {
     this.#finished = true;
     await this.close();
+  }
+
+  static async #onSubmit() {
+    await this.finish();
   }
 }

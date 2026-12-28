@@ -6,6 +6,39 @@
   flex: 2;
 }
 
+/* The system's forms put no space between rows, which crowds the top of these windows. */
+.improved-chargen-wizard .flow > .standard-form {
+  gap: 0.75rem;
+  padding-block-start: 0.75rem;
+}
+
+.improved-chargen-wizard .flow > .standard-form > .form-group {
+  --input-height: 2rem;
+}
+
+/* The name step has one question, so it can take the whole window. */
+.improved-chargen-wizard .improved-chargen-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-name label {
+  font-size: var(--font-size-18);
+}
+
+.improved-chargen-wizard .improved-chargen-name input {
+  height: 2.5rem;
+  font-size: var(--font-size-20);
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-name p {
+  margin: 0;
+}
+
 .improved-chargen-wizard [data-action="startOver"] {
   width: 100%;
 }
@@ -78,7 +111,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem 20px;
-  margin: 0.25rem 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }

@@ -1,13 +1,15 @@
 import { ID } from "./constants.js";
+import { NameWindow } from "./name.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
 import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { deliverCharacter } from "./new-character.js";
 
 /**
- * The character creation wizard: ability scores, species, background, class
- * and spells. The character is plain data in memory until the last step, so
- * stopping leaves nothing behind.
+ * The character creation wizard: name, ability scores, species, background,
+ * class and spells, then the name again if the player left it for later. The
+ * character is plain data in memory until the last step, so stopping leaves
+ * nothing behind.
  */
 
 /** The wizard in progress, if any. Only one runs at a time. */
@@ -42,7 +44,10 @@ export async function startWizard({ actor = null, preview = false, options = nul
     actor,
     preview,
     defaultName,
-    name: "",
+    // A character that already exists has a name, to keep or change.
+    name: actor?.name ?? "",
+    // Did the player choose to come back to the name at the end?
+    nameLater: false,
     // Kept within the GM's range by the scores window.
     level: 1,
     scores: newScoreState(),
@@ -86,11 +91,13 @@ const SKIPPED = Symbol("skipped");
 
 // Each step returns the character's new data, SKIPPED, or null if the user closed its window.
 const STEPS = [
+  nameStep,
   scoresStep,
   (wizard, source) => originStep(wizard, source, "race", "IMPROVED_CHARGEN.Wizard.Choose.Species"),
   (wizard, source) => originStep(wizard, source, "background", "IMPROVED_CHARGEN.Wizard.Choose.Background"),
   (wizard, source) => originStep(wizard, source, "class", "IMPROVED_CHARGEN.Wizard.Choose.Class"),
-  spellsStep
+  spellsStep,
+  (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED)
 ];
 
 /** Go through the steps. Resolves to the finished character, or null if the user stopped. */
@@ -103,8 +110,8 @@ async function runSteps(wizard, start) {
     try {
       result = await STEPS[step](wizard, foundry.utils.deepClone(before[step]));
     } catch (error) {
-      // The scores are ours to get right. After that, keep what is done and finish on the sheet.
-      if (step === 0) throw error;
+      // Without scores there is nothing to keep. After that, keep what is done and finish on the sheet.
+      if (step <= STEPS.indexOf(scoresStep)) throw error;
       console.error(`${ID} |`, error);
       ui.notifications.warn("IMPROVED_CHARGEN.Wizard.FinishOnSheet", { localize: true, permanent: true });
       return before[step];
@@ -144,10 +151,17 @@ async function askToStop(wizard, step) {
   });
 }
 
+async function nameStep(wizard, source, last = false) {
+  const app = wizard.app = new NameWindow(wizard, { last });
+  if (!await app.prompt()) return null;
+  if (!last) wizard.nameLater = app.later;
+  source.name = wizard.name || wizard.defaultName;
+  return source;
+}
+
 async function scoresStep(wizard, source) {
   const app = wizard.app = new AbilityScoresWindow(wizard);
   if (!await app.prompt()) return null;
-  source.name = wizard.name || wizard.defaultName;
   for (const [key, score] of Object.entries(app.scores)) source.system.abilities[key].value = score;
   return source;
 }
