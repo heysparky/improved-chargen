@@ -56,6 +56,8 @@ export async function startWizard({ actor = null, preview = false, options = nul
     spells: { identifier: null, chosen: new Map() },
     // The character's image as text, if the player adds one.
     image: null,
+    // The original and the chosen part, if that image came from the editor.
+    crop: null,
     app: null,
     get options() {
       return options ?? game.settings.get(ID, "wizard");

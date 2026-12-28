@@ -278,6 +278,62 @@
   border: none;
 }
 
+.improved-chargen-wizard .improved-chargen-image-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* The editor. What the frame leaves out stays visible, but faded. */
+.improved-chargen-wizard .improved-chargen-image-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 20rem;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.improved-chargen-wizard .improved-chargen-image-stage:active {
+  cursor: grabbing;
+}
+
+.improved-chargen-wizard .improved-chargen-image-stage:focus-visible {
+  outline: 2px solid var(--dnd5e-color-gold);
+}
+
+.improved-chargen-wizard .improved-chargen-image-stage img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  border: none;
+  pointer-events: none;
+}
+
+.improved-chargen-wizard .improved-chargen-image-frame {
+  position: relative;
+  flex: none;
+  height: 17rem;
+  outline: 2px solid var(--dnd5e-color-gold);
+  box-shadow: 0 0 0 100rem color-mix(in srgb, var(--dnd5e-background-parchment) 70%, transparent);
+  pointer-events: none;
+}
+
+.improved-chargen-wizard .improved-chargen-image-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.improved-chargen-wizard .improved-chargen-image-zoom input {
+  flex: 1;
+}
+
 /* No gap for a message that isn't there. */
 .improved-chargen-wizard .improved-chargen-image [role="alert"]:empty {
   display: none;

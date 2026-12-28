@@ -1,9 +1,13 @@
 import { ID } from "./constants.js";
 import { WizardWindow } from "./wizard-window.js";
-import { IMAGE_TYPES, ImageProblem, MAX_SIZE, copyImage, toText } from "./image-files.js";
+import { ImageEditor } from "./image-editor.js";
+import {
+  IMAGE_TYPES, ImageProblem, MAX_SIZE, MAX_SOURCE_SIZE, copyImage, isAllowed, loadImage, toText
+} from "./image-files.js";
 
 /**
- * The image step. The player can skip it. The image stays in memory, like the
+ * The image step. The player can skip it. A landscape or large image opens in an
+ * editor, to choose which part to keep. The image stays in memory, like the
  * rest of the character, and is saved on the server only with the character.
  */
 export class ImageWindow extends WizardWindow {
@@ -16,6 +20,8 @@ export class ImageWindow extends WizardWindow {
     id: `${ID}-image`,
     actions: {
       choose: ImageWindow.#onChoose,
+      adjust: ImageWindow.#onAdjust,
+      cancel: ImageWindow.#onCancel,
       remove: ImageWindow.#onRemove,
       skip: ImageWindow.#onSkip
     }
@@ -26,6 +32,8 @@ export class ImageWindow extends WizardWindow {
   };
 
   #wizard;
+  /** The editor, while the player is choosing which part of an image to keep. */
+  #editor = null;
   /** Why the last file couldn't be used. */
   #problem = "";
 
@@ -34,9 +42,12 @@ export class ImageWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { image, nameLater, preview } = this.#wizard;
+    const { image, crop, nameLater, preview } = this.#wizard;
     return {
       image, nameLater, preview,
+      editing: !!this.#editor,
+      canAdjust: !!crop,
+      maxZoom: this.#editor?.maxZoom,
       problem: this.#problem,
       types: IMAGE_TYPES.join(","),
       sizeRule: game.i18n.format("IMPROVED_CHARGEN.Wizard.Image.SizeRule", { max: MAX_SIZE })
@@ -51,7 +62,8 @@ export class ImageWindow extends WizardWindow {
       event.stopPropagation();
       this.#use(input.files[0]);
     });
-    const zone = this.element.querySelector(`.${ID}-image-zone`);
+    if (this.#editor) this.#showEditor();
+    const zone = this.element.querySelector(`.${ID}-image-zone, .${ID}-image-stage`);
     zone.addEventListener("dragover", (event) => {
       event.preventDefault();
       zone.classList.add("dragover");
@@ -68,11 +80,42 @@ export class ImageWindow extends WizardWindow {
     });
   }
 
+  #showEditor() {
+    const find = (selector) => this.element.querySelector(selector);
+    const slider = find(`.${ID}-image-zoom input`);
+    const result = find(`.${ID}-image-result`);
+    const editor = this.#editor;
+    editor.attach(find(`.${ID}-image-stage`), find(`.${ID}-image-frame`), () => {
+      slider.value = editor.view.zoom;
+      result.textContent = game.i18n.format("IMPROVED_CHARGEN.Wizard.Image.Result", editor.size);
+    });
+    slider.addEventListener("input", () => editor.zoomTo(Number(slider.value)));
+  }
+
+  /** While editing, the window's main button keeps the chosen part instead of leaving the step. */
+  async finish() {
+    if (!this.#editor) return super.finish();
+    const { image, part, size, view } = this.#editor;
+    this.#wizard.image = await toText(await copyImage(image, part, size));
+    this.#wizard.crop = { image, view };
+    this.#editor = null;
+    this.#problem = "";
+    await this.render();
+  }
+
   /** Take this file, or say why not and keep the image from before. */
   async #use(file) {
     if (!file) return;
     try {
-      this.#wizard.image = await toText(await copyImage(file));
+      const image = await loadImage(file);
+      const { naturalWidth: width, naturalHeight: height } = image;
+      if (Math.max(width, height) > MAX_SOURCE_SIZE) {
+        throw new ImageProblem("TooLarge", { width, height, max: MAX_SOURCE_SIZE });
+      }
+      if (isAllowed(image)) {
+        this.#wizard.image = await toText(await copyImage(image));
+        this.#wizard.crop = this.#editor = null;
+      } else this.#editor = new ImageEditor(image);
       this.#problem = "";
     } catch (error) {
       if (!(error instanceof ImageProblem)) throw error;
@@ -90,8 +133,22 @@ export class ImageWindow extends WizardWindow {
     this.element.querySelector('input[type="file"]').click();
   }
 
+  static async #onAdjust() {
+    const { image, view } = this.#wizard.crop;
+    this.#editor = new ImageEditor(image, view);
+    this.#problem = "";
+    await this.render();
+  }
+
+  /** Leave the editor, back to the image from before, if there was one. */
+  static async #onCancel() {
+    this.#editor = null;
+    this.#problem = "";
+    await this.render();
+  }
+
   static async #onRemove() {
-    this.#wizard.image = null;
+    this.#wizard.image = this.#wizard.crop = null;
     this.#problem = "";
     await this.render();
   }

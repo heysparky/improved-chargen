@@ -4,6 +4,17 @@
       <div class="standard-form">
         {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
         <div class="improved-chargen-image">
+          {{#if editing}}
+          <p class="improved-chargen-image-question">{{localize "IMPROVED_CHARGEN.Wizard.Image.EditQuestion"}}</p>
+          <div class="improved-chargen-image-stage" tabindex="0" role="group" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Image.Stage"}}">
+            <div class="improved-chargen-image-frame"></div>
+          </div>
+          <label class="improved-chargen-image-zoom">
+            {{localize "IMPROVED_CHARGEN.Wizard.Image.Zoom"}}
+            <input type="range" min="1" max="{{maxZoom}}" step="0.01" value="1">
+          </label>
+          <p class="improved-chargen-image-result"></p>
+          {{else}}
           <p class="improved-chargen-image-question">{{localize "IMPROVED_CHARGEN.Wizard.Image.Question"}}</p>
           <button type="button" class="improved-chargen-image-zone" name="choose-image" data-action="choose" {{#if image}}aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Image.Replace"}}" data-tooltip{{/if}}>
             {{#if image}}
@@ -13,21 +24,35 @@
             <span>{{localize "IMPROVED_CHARGEN.Wizard.Image.Choose"}}</span>
             {{/if}}
           </button>
+          {{/if}}
           <input type="file" accept="{{types}}" hidden>
           <div role="alert">{{#if problem}}<p class="note error">{{problem}}</p>{{/if}}</div>
+          {{#if editing}}
+          <p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Image.EditHint"}}</p>
+          {{else}}
           {{#if image}}
-          <button type="button" name="remove-image" data-action="remove"><i class="fa-solid fa-trash" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Remove"}}</button>
+          <div class="improved-chargen-image-buttons">
+            {{#if canAdjust}}
+            <button type="button" name="adjust-image" data-action="adjust"><i class="fa-solid fa-crop-simple" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Adjust"}}</button>
+            {{/if}}
+            <button type="button" name="remove-image" data-action="remove"><i class="fa-solid fa-trash" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Remove"}}</button>
+          </div>
           {{/if}}
           <ul>
             <li>{{localize "IMPROVED_CHARGEN.Wizard.Image.ShapeRule"}}</li>
             <li>{{sizeRule}}</li>
             <li>{{localize "IMPROVED_CHARGEN.Wizard.Image.TypeRule"}}</li>
           </ul>
+          {{/if}}
         </div>
       </div>
     </div>
   </div>
   <nav class="flexrow">
+    {{#if editing}}
+    <button type="button" name="cancel-edit" data-action="cancel"><i class="fa-solid fa-xmark" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Cancel"}}</button>
+    <button type="submit"><i class="fa-solid fa-crop-simple" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Use"}}</button>
+    {{else}}
     {{#unless image}}
     <button type="button" name="skip" data-action="skip"><i class="fa-solid fa-forward" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Skip"}}</button>
     {{/unless}}
@@ -35,6 +60,7 @@
     <button type="submit" {{#unless image}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
     {{else}}
     <button type="submit" {{#unless image}}disabled{{/unless}}><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
+    {{/if}}
     {{/if}}
   </nav>
 </div>

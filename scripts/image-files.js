@@ -12,6 +12,9 @@ const FLAG = "newImage";
 /** The longest an image's width or height can be, in pixels. */
 export const MAX_SIZE = 1024;
 
+/** The longest width or height the editor accepts. Browsers struggle with more. */
+export const MAX_SOURCE_SIZE = 16384;
+
 /** The kinds of image a player can choose. */
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -25,13 +28,8 @@ export class ImageProblem extends Error {
   }
 }
 
-/**
- * Check an image and draw a fresh copy of it. The copy is only a picture: a
- * photo's location and anything else inside the original file stay behind.
- * @param {Blob} blob
- * @returns {Promise<Blob>}  WebP, or PNG from browsers that can't make WebP.
- */
-export async function copyImage(blob) {
+/** Read an image file. */
+export async function loadImage(blob) {
   if (!IMAGE_TYPES.includes(blob.type)) throw new ImageProblem("WrongType");
   const url = URL.createObjectURL(blob);
   try {
@@ -41,20 +39,37 @@ export async function copyImage(blob) {
       image.onerror = () => reject(new ImageProblem("Unreadable"));
       image.src = url;
     });
-    // Before drawing, because drawing a huge image could freeze the browser.
-    const { naturalWidth: width, naturalHeight: height } = image;
-    if (width > height) throw new ImageProblem("Landscape", { width, height });
-    if (height > MAX_SIZE) throw new ImageProblem("TooLarge", { width, height, max: MAX_SIZE });
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext("2d").drawImage(image, 0, 0);
-    const copy = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
-    if (!copy) throw new ImageProblem("Unreadable");
-    return copy;
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Can this image be used as it is? */
+export function isAllowed({ naturalWidth: width, naturalHeight: height }) {
+  return width <= height && height <= MAX_SIZE;
+}
+
+/**
+ * Draw a fresh copy of an image, or of a part of it. The copy is only a picture:
+ * a photo's location and anything else inside the original file stay behind.
+ * @param {HTMLImageElement} image
+ * @param {object} [part]  Which part to copy, in the image's pixels. All of it by default.
+ * @param {object} [size]  The width and height of the copy. The same as the part by default.
+ * @returns {Promise<Blob>}  WebP, or PNG from browsers that can't make WebP.
+ */
+export async function copyImage(image, part, size) {
+  part ??= { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight };
+  const { width, height } = size ?? part;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, part.x, part.y, part.width, part.height, 0, 0, width, height);
+  const copy = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+  if (!copy) throw new ImageProblem("Unreadable");
+  return copy;
 }
 
 /** The image as text, which can wait in a flag. */
@@ -80,7 +95,10 @@ function fromText(text) {
  * here. Each character has one file, so nobody can fill the server with images.
  */
 export async function saveImage(actor, text) {
-  const copy = await copyImage(fromText(text));
+  const image = await loadImage(fromText(text));
+  // Before drawing, because drawing a huge image could freeze the browser.
+  if (!isAllowed(image)) throw new Error(`An image of ${image.naturalWidth} × ${image.naturalHeight} is not allowed`);
+  const copy = await copyImage(image);
   const { FilePicker } = foundry.applications.apps;
   const folder = await makeFolder(FilePicker.implementation);
   const file = new File([copy], `${actor.id}.${copy.type.split("/")[1]}`, { type: copy.type });
