@@ -9,4 +9,6 @@ A Foundry VTT v14 module that adds a step-by-step character creation wizard to t
 - Characters can start above level 1. The GM sets the lowest and highest starting level, and the class step then goes through every level: hit points, subclass, ability score increases or feats, and other choices. Each character has one class.
 - The GM chooses what players can do in **Game Settings > Configure Settings > Improved Chargen > Character Creation Options**, and can preview the wizard there without saving anything.
 - Characters whose class casts spells choose cantrips and spells next, by level, from their class's list in the compendiums they can see. Wizards fill a spellbook and mark which spells are prepared.
+- The last step helps players add a picture of their character: PNG, JPEG or WebP, up to 1024 × 1024 pixels, square or portrait. They can skip it. The picture is used on the character sheet and the token.
+- Players can add that picture without permission to upload files, because the GM's Foundry checks and saves it for them. Everywhere else, Foundry's own upload permissions apply as usual. Pictures are saved in the world's folder, under `assets/improved-chargen`.
 - Starting equipment is chosen on the character sheet afterwards.

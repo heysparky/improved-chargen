@@ -1,0 +1,40 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        <div class="improved-chargen-image">
+          <p class="improved-chargen-image-question">{{localize "IMPROVED_CHARGEN.Wizard.Image.Question"}}</p>
+          <button type="button" class="improved-chargen-image-zone" name="choose-image" data-action="choose" {{#if image}}aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Image.Replace"}}" data-tooltip{{/if}}>
+            {{#if image}}
+            <img src="{{image}}" alt="">
+            {{else}}
+            <i class="fa-solid fa-image" inert></i>
+            <span>{{localize "IMPROVED_CHARGEN.Wizard.Image.Choose"}}</span>
+            {{/if}}
+          </button>
+          <input type="file" accept="{{types}}" hidden>
+          <div role="alert">{{#if problem}}<p class="note error">{{problem}}</p>{{/if}}</div>
+          {{#if image}}
+          <button type="button" name="remove-image" data-action="remove"><i class="fa-solid fa-trash" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Remove"}}</button>
+          {{/if}}
+          <ul>
+            <li>{{localize "IMPROVED_CHARGEN.Wizard.Image.ShapeRule"}}</li>
+            <li>{{sizeRule}}</li>
+            <li>{{localize "IMPROVED_CHARGEN.Wizard.Image.TypeRule"}}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    {{#unless image}}
+    <button type="button" name="skip" data-action="skip"><i class="fa-solid fa-forward" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Skip"}}</button>
+    {{/unless}}
+    {{#if nameLater}}
+    <button type="submit" {{#unless image}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+    {{else}}
+    <button type="submit" {{#unless image}}disabled{{/unless}}><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
+    {{/if}}
+  </nav>
+</div>

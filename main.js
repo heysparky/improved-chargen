@@ -3,6 +3,7 @@ import { onAbilityScoreFlow, onHitPointRoll, refreshWizard, startWizard } from "
 import { addActorsTabButton, addSheetButton } from "./scripts/wizard-buttons.js";
 import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
+import { saveWaitingImage } from "./scripts/image-files.js";
 
 Hooks.once("init", () => {
   // Now, not when first used: after an update, an open page must not mix old scripts with new templates.
@@ -32,12 +33,18 @@ Hooks.once("init", () => {
   };
 });
 
+/** On the active GM's client, do what this user's wizard is waiting for. */
+function finishWaiting(user) {
+  createWaiting(user);
+  saveWaitingImage(user);
+}
+
 // Players may have finished characters while no GM was here.
-Hooks.once("ready", () => game.users.forEach(createWaiting));
+Hooks.once("ready", () => game.users.forEach(finishWaiting));
 
 Hooks.on("updateUser", (user, changes) => {
   const wizardChanged = !!changes.flags?.[ID];
-  if (wizardChanged) createWaiting(user);
+  if (wizardChanged) finishWaiting(user);
   if (!user.isSelf || !("character" in changes || "role" in changes || wizardChanged)) return;
   ui.actors.render();
   // The GM's client has just created the character this player was waiting for.

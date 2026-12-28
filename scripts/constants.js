@@ -15,5 +15,5 @@ export const METHODS = {
 };
 
 /** Every template, loaded with the scripts so that the two always match. */
-export const TEMPLATES = ["name", "ability-scores", "score-rolls", "spells", "wizard-options"]
+export const TEMPLATES = ["name", "ability-scores", "score-rolls", "spells", "character-image", "wizard-options"]
   .map((name) => `modules/${ID}/templates/${name}.hbs`);

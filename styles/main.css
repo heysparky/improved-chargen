@@ -216,6 +216,79 @@
   opacity: 0.35;
 }
 
+/* The image step. The box is square, like the picture most sheets and tokens want. */
+.improved-chargen-wizard .improved-chargen-image {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.improved-chargen-wizard .improved-chargen-image p {
+  margin: 0;
+}
+
+.improved-chargen-wizard .improved-chargen-image .improved-chargen-image-question {
+  font-size: var(--font-size-18);
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-image button {
+  width: auto;
+  padding-inline: 1rem;
+}
+
+.improved-chargen-wizard .improved-chargen-image .improved-chargen-image-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 16rem;
+  height: 16rem;
+  padding: 1rem;
+  line-height: 1.4;
+  white-space: normal;
+  border: 2px dashed var(--dnd5e-color-gold);
+  cursor: pointer;
+}
+
+.improved-chargen-wizard .improved-chargen-image .improved-chargen-image-zone:has(img) {
+  padding: 0;
+  border-style: solid;
+}
+
+.improved-chargen-wizard .improved-chargen-image .improved-chargen-image-zone.dragover {
+  box-shadow: 0 0 10px var(--dnd5e-color-gold);
+}
+
+.improved-chargen-wizard .improved-chargen-image-zone > * {
+  pointer-events: none;
+}
+
+.improved-chargen-wizard .improved-chargen-image-zone i {
+  font-size: 3rem;
+}
+
+.improved-chargen-wizard .improved-chargen-image-zone img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: none;
+}
+
+/* No gap for a message that isn't there. */
+.improved-chargen-wizard .improved-chargen-image [role="alert"]:empty {
+  display: none;
+}
+
+.improved-chargen-wizard .improved-chargen-image ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  color: var(--color-text-secondary);
+}
+
 /* The system's background step: gray out what the background can't raise. */
 .improved-chargen-background .ability-scores li:has(.delta .fa-lock) {
   opacity: 0.35;

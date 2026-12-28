@@ -3,13 +3,15 @@ import { NameWindow } from "./name.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
 import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
+import { ImageWindow } from "./character-image.js";
 import { deliverCharacter } from "./new-character.js";
+import { deliverImage } from "./image-files.js";
 
 /**
  * The character creation wizard: name, ability scores, species, background,
- * class and spells, then the name again if the player left it for later. The
- * character is plain data in memory until the last step, so stopping leaves
- * nothing behind.
+ * class, spells and an image, then the name again if the player left it for
+ * later. The character is plain data in memory until the last step, so stopping
+ * leaves nothing behind.
  */
 
 /** The wizard in progress, if any. Only one runs at a time. */
@@ -52,6 +54,8 @@ export async function startWizard({ actor = null, preview = false, options = nul
     level: 1,
     scores: newScoreState(),
     spells: { identifier: null, chosen: new Map() },
+    // The character's image as text, if the player adds one.
+    image: null,
     app: null,
     get options() {
       return options ?? game.settings.get(ID, "wizard");
@@ -97,6 +101,7 @@ const STEPS = [
   (wizard, source) => originStep(wizard, source, "background", "IMPROVED_CHARGEN.Wizard.Choose.Background"),
   (wizard, source) => originStep(wizard, source, "class", "IMPROVED_CHARGEN.Wizard.Choose.Class"),
   spellsStep,
+  imageStep,
   (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED)
 ];
 
@@ -186,14 +191,20 @@ async function spellsStep(wizard, source) {
   return source;
 }
 
-async function save({ actor, preview }, source) {
+async function imageStep(wizard, source) {
+  const app = wizard.app = new ImageWindow(wizard);
+  return await app.prompt() ? source : null;
+}
+
+async function save({ actor, preview, image }, source) {
   if (preview) return ui.notifications.info("IMPROVED_CHARGEN.Wizard.PreviewDone", { localize: true });
-  if (!actor) return deliverCharacter(source);
+  if (!actor) return deliverCharacter(source, image);
   // The same way the system's advancement window saves.
   const { name, system, items } = source;
   await actor.performBulkUpdate(
     { actor: { name, system }, create: items.filter((item) => !actor.items.has(item._id)) },
     { isAdvancement: true, updateOptions: { diff: false, recursive: false } }
   );
+  if (image) await deliverImage(actor, image);
   await actor.sheet.render({ force: true });
 }
