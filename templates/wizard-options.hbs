@@ -20,6 +20,10 @@
         <span>{{localize label}}{{#if hint}}<small>{{localize hint}}</small>{{/if}}</span>
       </label>
       {{/each}}
+      <label class="improved-chargen-choice improved-chargen-down-the-line">
+        <input type="checkbox" name="downTheLine" {{#if downTheLine}}checked{{/if}}>
+        <span>{{localize "IMPROVED_CHARGEN.WizardOptions.DownTheLine"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.DownTheLineHint"}}</small></span>
+      </label>
     </fieldset>
     <fieldset>
       <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Background"}}</legend>

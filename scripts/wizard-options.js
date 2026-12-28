@@ -12,6 +12,7 @@ export class WizardOptions extends foundry.abstract.DataModel {
     return {
       levels: forEach(["min", "max"], level),
       methods: forEach(Object.keys(METHODS), () => new f.BooleanField({ initial: true })),
+      downTheLine: new f.BooleanField({ initial: true }),
       customize: new f.BooleanField()
     };
   }
@@ -39,6 +40,7 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
       methods: Object.entries(METHODS).map(([key, label]) => ({
         name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key]
       })),
+      downTheLine: saved.downTheLine,
       customize: saved.customize
     };
   }
@@ -69,6 +71,5 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
 }
 
 const METHOD_HINTS = {
-  best3: "IMPROVED_CHARGEN.WizardOptions.Best3Hint",
-  order3: "IMPROVED_CHARGEN.WizardOptions.Order3Hint"
+  best3: "IMPROVED_CHARGEN.WizardOptions.Best3Hint"
 };

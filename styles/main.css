@@ -6,7 +6,7 @@
   flex: 2;
 }
 
-.improved-chargen-wizard [data-action="roll"] {
+.improved-chargen-wizard :is([data-action="roll"], [data-action="startOver"]) {
   width: 100%;
 }
 
@@ -53,7 +53,7 @@
   min-height: 1.25rem;
 }
 
-/* The 4d6 rolls no ability has yet. */
+/* The rolls no ability has yet. */
 .improved-chargen-wizard .improved-chargen-unplaced {
   margin-block: 0.5rem;
   text-align: center;
@@ -203,6 +203,15 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.25rem 0;
+}
+
+/* Belongs to the 3d6 method above it, so it shows only while players can use that. */
+.improved-chargen-wizard-options .improved-chargen-down-the-line {
+  margin-inline-start: 1.5rem;
+}
+
+.improved-chargen-wizard-options fieldset:not(:has([name="methods.order3"]:checked)) .improved-chargen-down-the-line {
+  display: none;
 }
 
 .improved-chargen-wizard-options .improved-chargen-choice input {

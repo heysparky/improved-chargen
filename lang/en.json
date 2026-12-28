@@ -22,7 +22,8 @@
         "Array": "Standard array",
         "Points": "Point buy",
         "Best3": "Roll 4d6, keep the best three",
-        "Order3": "Roll 3d6 in order"
+        "Order3": "Roll 3d6",
+        "DownTheLine": "Roll 3d6 down the line"
       },
       "Scores": {
         "Subtitle": "Ability Scores • Step 1 of 4",
@@ -38,6 +39,9 @@
         "InOrder": "Old school: scores stay where they land",
         "Roll": "Roll",
         "RollAgain": "Roll again",
+        "RollAbility": "Roll for {ability}",
+        "RollNext": "Roll {number} of {total}",
+        "StartOver": "Clear all six and start over",
         "InChat": "Your rolls are in chat for the whole table",
         "ChatFlavor": "Ability scores: {method}",
         "Raise": "Raise {ability}",
@@ -84,7 +88,8 @@
       },
       "Methods": "Ability score methods",
       "Best3Hint": "Players place the scores freely",
-      "Order3Hint": "Old school: scores stay where they land",
+      "DownTheLine": "Down the line",
+      "DownTheLineHint": "Players roll for each ability in turn, and scores stay where they land. Otherwise they make six rolls and place them freely.",
       "Background": "Background",
       "Customize": "Let players customize",
       "CustomizeHint": "Shows the switch that puts a background's increases on any ability.",
