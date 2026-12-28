@@ -1,5 +1,5 @@
 import { ID } from "./scripts/constants.js";
-import { onAbilityScoreFlow, refreshWizard } from "./scripts/wizard.js";
+import { onAbilityScoreFlow, refreshWizard, startWizard } from "./scripts/wizard.js";
 import { addActorsTabButton, addSheetButton } from "./scripts/wizard-buttons.js";
 import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
@@ -19,6 +19,14 @@ Hooks.once("init", () => {
     type: WizardOptions,
     onChange: () => refreshWizard()
   });
+
+  // For other modules, such as Session Bookends, whose menu can open the wizard.
+  game.modules.get(ID).api = {
+    /** Open the wizard for this user, or show the one in progress. */
+    startWizard: () => startWizard(),
+    /** Is this user's finished character still waiting for a GM? */
+    isWaiting: () => isWaiting()
+  };
 });
 
 // Players may have finished characters while no GM was here.
