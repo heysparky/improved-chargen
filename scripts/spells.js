@@ -186,6 +186,9 @@ export class SpellsWindow extends WizardWindow {
   #choices;
   /** The chosen spells by UUID, and whether each is marked as prepared in a spellbook. */
   #chosen;
+  /** The spell level the user is looking at, and where the list was after its button was clicked. */
+  #level = null;
+  #jumpedTo = null;
 
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Subtitle");
@@ -293,6 +296,37 @@ export class SpellsWindow extends WizardWindow {
     const list = this.element.querySelector(`.${ID}-spells`);
     const section = list.querySelector(`[data-level="${button.dataset.level}"]`);
     list.scrollTop += section.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    this.#level = button.dataset.level;
+    this.#jumpedTo = list.scrollTop;
+    this.#markLevel();
+  }
+
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    // Every change redraws the list, so follow the new one.
+    const list = this.element.querySelector(`.${ID}-spells`);
+    list.addEventListener("scroll", () => this.#followScroll(list), { passive: true });
+    this.#followScroll(list);
+  }
+
+  /** Work out which level the user is looking at. */
+  #followScroll(list) {
+    // The last levels may be too short to reach the top, so trust the button until the user scrolls on.
+    if (this.#jumpedTo === null || Math.abs(list.scrollTop - this.#jumpedTo) > 1) {
+      this.#jumpedTo = null;
+      const sections = [...list.querySelectorAll("[data-level]")];
+      const top = list.getBoundingClientRect().top + 1;
+      const atEnd = list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+      const section = atEnd ? sections.at(-1) : sections.findLast((each) => each.getBoundingClientRect().top <= top);
+      this.#level = (section ?? sections[0])?.dataset.level ?? null;
+    }
+    this.#markLevel();
+  }
+
+  #markLevel() {
+    for (const button of this.element.querySelectorAll(`.${ID}-spell-jumps button`)) {
+      button.setAttribute("aria-current", button.dataset.level === this.#level);
+    }
   }
 
   static async #onViewSpell(event, target) {
