@@ -17,6 +17,7 @@ Improved Chargen (`improved-chargen`) is a Foundry VTT V14 module that adds a ch
 ## How the code works
 
 - `main.js` registers the settings and the hooks. `module.json` requires the `dnd5e` system, so the code never checks for it.
+- Other modules use only `game.modules.get("improved-chargen").api`, set in `main.js`. The Session Bookends menu opens the wizard through it, so changing it means changing that repo too.
 - The wizard extends the system's own character creation in the system's own look. It uses the system's CSS classes and variables, never fixed colours, so it follows each player's theme.
 - `scripts/wizard.js` runs the steps. The character is plain data in memory until the end, so stopping leaves nothing behind.
 - Nothing is placed for the player: scores start as "--", and taking a number from another ability sends that ability back to "--". Numbers another ability has are dimmed in the lists, but stay choosable.
