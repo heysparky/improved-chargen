@@ -49,6 +49,20 @@
         "Label": "Customize",
         "Hint": "Raise any ability score"
       },
+      "Spells": {
+        "Subtitle": "Spells",
+        "Hint": "Choose your {class} spells. Click a spell's name to read it.",
+        "BookHint": "Your spellbook holds all the spells you choose. Click the sun on the ones you want prepared.",
+        "Cantrips": "Cantrips",
+        "Spells": "Spells",
+        "Spellbook": "Spellbook",
+        "Prepared": "Prepared",
+        "Count": "{count} of {limit}",
+        "Prepare": "Prepare {spell}",
+        "Owned": "You already have this",
+        "Later": "You can also choose the rest later, on your character sheet.",
+        "NotFound": "No spells were found for {class}, so you can choose them on your character sheet."
+      },
       "Traits": {
         "Subtitle": "How Your Scores Show",
         "Hint": "Choose a word for each score, roll for it, or leave it out.",
