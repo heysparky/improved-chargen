@@ -1,0 +1,39 @@
+import { ID } from "./scripts/constants.js";
+import { onAbilityScoreFlow, refreshWizard } from "./scripts/wizard.js";
+import { addActorsTabButton, addSheetButton } from "./scripts/wizard-buttons.js";
+import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
+import { createWaiting, isWaiting } from "./scripts/new-character.js";
+
+Hooks.once("init", () => {
+  game.settings.registerMenu(ID, "wizardOptions", {
+    name: "IMPROVED_CHARGEN.Setting.Name",
+    label: "IMPROVED_CHARGEN.Setting.Label",
+    hint: "IMPROVED_CHARGEN.Setting.Hint",
+    icon: "fa-solid fa-user-gear",
+    type: WizardOptionsWindow,
+    restricted: true
+  });
+  game.settings.register(ID, "wizard", {
+    scope: "world",
+    config: false,
+    type: WizardOptions,
+    onChange: () => refreshWizard()
+  });
+});
+
+// Players may have finished characters while no GM was here.
+Hooks.once("ready", () => game.users.forEach(createWaiting));
+
+Hooks.on("updateUser", (user, changes) => {
+  const wizardChanged = !!changes.flags?.[ID];
+  if (wizardChanged) createWaiting(user);
+  if (!user.isSelf || !("character" in changes || "role" in changes || wizardChanged)) return;
+  ui.actors.render();
+  // The GM's client has just created the character this player was waiting for.
+  if (changes.character && isWaiting()) user.character?.sheet.render({ force: true });
+});
+
+// The wizard's buttons, and its change to the system's background step.
+Hooks.on("renderActorDirectory", (directory, element) => addActorsTabButton(element));
+Hooks.on("renderCharacterActorSheet", addSheetButton);
+Hooks.on("renderAbilityScoreImprovementFlow", onAbilityScoreFlow);

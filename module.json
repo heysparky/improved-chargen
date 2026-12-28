@@ -1,0 +1,38 @@
+{
+  "id": "improved-chargen",
+  "title": "Improved Chargen",
+  "description": "A step-by-step character creation wizard for D&D Fifth Edition.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.1.2",
+          "verified": "6.1.2"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "main.js"
+  ],
+  "styles": [
+    "styles/main.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "url": "https://github.com/heysparky/improved-chargen",
+  "manifest": "https://github.com/heysparky/improved-chargen/releases/latest/download/module.json",
+  "download": "https://github.com/heysparky/improved-chargen/releases/download/0.1.0/module.zip"
+}
