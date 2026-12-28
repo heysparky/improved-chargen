@@ -28,26 +28,6 @@
         <span>{{localize "IMPROVED_CHARGEN.WizardOptions.Customize"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.CustomizeHint"}}</small></span>
       </label>
     </fieldset>
-    <fieldset>
-      <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Traits.Title"}}</legend>
-      {{#each traits}}
-      <label class="improved-chargen-choice">
-        <input type="radio" name="traits" value="{{value}}" {{#if checked}}checked{{/if}}>
-        <span>{{localize label}}</span>
-      </label>
-      {{/each}}
-      <p class="note {{#if book.warning}}warn{{else}}info{{/if}} improved-chargen-book">{{book.text}}</p>
-      <div class="improved-chargen-words">
-        <p class="hint">{{localize "IMPROVED_CHARGEN.WizardOptions.Traits.OwnHint"}}</p>
-        {{#each words}}
-        <div>
-          <strong>{{label}}</strong>
-          <input type="text" name="words.{{key}}.high" value="{{high}}" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Traits.High"}}" aria-label="{{label}}: {{localize "IMPROVED_CHARGEN.Wizard.Traits.High"}}">
-          <input type="text" name="words.{{key}}.low" value="{{low}}" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Traits.Low"}}" aria-label="{{label}}: {{localize "IMPROVED_CHARGEN.Wizard.Traits.Low"}}">
-        </div>
-        {{/each}}
-      </div>
-    </fieldset>
   </div>
   <nav class="flexrow">
     <button type="button" data-action="preview"><i class="fa-solid fa-eye" inert></i> {{localize "IMPROVED_CHARGEN.WizardOptions.Preview"}}</button>

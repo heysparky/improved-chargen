@@ -2,13 +2,12 @@ import { ID } from "./constants.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
 import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
-import { ScoreTraitsWindow, getTraitRows, writeTraits } from "./score-traits.js";
 import { deliverCharacter } from "./new-character.js";
 
 /**
- * The character creation wizard: ability scores, species, background, class,
- * spells, and how the scores show. The character is plain data in memory until
- * the last step, so stopping leaves nothing behind.
+ * The character creation wizard: ability scores, species, background, class
+ * and spells. The character is plain data in memory until the last step, so
+ * stopping leaves nothing behind.
  */
 
 /** The wizard in progress, if any. Only one runs at a time. */
@@ -48,7 +47,6 @@ export async function startWizard({ actor = null, preview = false, options = nul
     level: 1,
     scores: newScoreState(),
     spells: { identifier: null, chosen: new Map() },
-    traits: {},
     app: null,
     get options() {
       return options ?? game.settings.get(ID, "wizard");
@@ -92,8 +90,7 @@ const STEPS = [
   (wizard, source) => originStep(wizard, source, "race", "IMPROVED_CHARGEN.Wizard.Choose.Species"),
   (wizard, source) => originStep(wizard, source, "background", "IMPROVED_CHARGEN.Wizard.Choose.Background"),
   (wizard, source) => originStep(wizard, source, "class", "IMPROVED_CHARGEN.Wizard.Choose.Class"),
-  spellsStep,
-  traitsStep
+  spellsStep
 ];
 
 /** Go through the steps. Resolves to the finished character, or null if the user stopped. */
@@ -172,15 +169,6 @@ async function spellsStep(wizard, source) {
   const app = wizard.app = new SpellsWindow(wizard, choices);
   if (!await app.prompt()) return null;
   await addSpells(source, choices, app.chosen);
-  return source;
-}
-
-async function traitsStep(wizard, source) {
-  const rows = await getTraitRows(source, wizard.options);
-  if (!rows.length) return SKIPPED;
-  wizard.app = new ScoreTraitsWindow(wizard, rows);
-  if (!await wizard.app.prompt()) return null;
-  writeTraits(source, rows, wizard.traits);
   return source;
 }
 
