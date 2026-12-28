@@ -29,12 +29,9 @@
             </select>
           </div>
         </div>
-        {{#if canRoll}}
-        <button type="button" data-action="roll">
-          <i class="fa-solid fa-dice" inert></i>
-          {{#if rolled}}{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollAgain"}}{{else}}{{localize "IMPROVED_CHARGEN.Wizard.Scores.Roll"}}{{/if}}
-        </button>
-        {{/if}}
+        {{#if canRoll}}{{#if rollLabel}}
+        <button type="button" name="roll" data-action="roll"><i class="fa-solid fa-dice" inert></i> {{rollLabel}}</button>
+        {{/if}}{{/if}}
         <ul class="ability-scores unlist {{#unless canAdjust}}improved-chargen-placed{{/unless}}">
           <label>
             {{hint}}
@@ -81,6 +78,9 @@
             {{/each}}
           </ul>
         </div>
+        {{/if}}
+        {{#if canStartOver}}
+        <button type="button" name="start-over" data-action="startOver"><i class="fa-solid fa-rotate-left" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Scores.StartOver"}}</button>
         {{/if}}
       </div>
     </div>
