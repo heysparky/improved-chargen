@@ -29,11 +29,33 @@
             </select>
           </div>
         </div>
+        {{#if pool}}
+        <div class="improved-chargen-pool">
+          <p>{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollSix"}}</p>
+          {{#if rollHint}}<p class="cap">{{rollHint}}</p>{{/if}}
+          <ol class="unlist">
+            {{#each pool}}
+            <li {{#if placed}}class="placed"{{/if}}>
+              <strong>{{#if total}}{{total}}{{else}}{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}{{/if}}</strong>
+              {{#if total}}
+              <div class="improved-chargen-dice" aria-hidden="true">
+                {{#each dice}}<i class="fa-solid {{icon}} {{#if dropped}}dropped{{/if}}"></i>{{/each}}
+              </div>
+              {{else}}
+              <button type="button" class="improved-chargen-dice improved-chargen-roll" name="pool-{{index}}-roll" data-action="roll" data-index="{{index}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollFor" score=label}}" data-tooltip>
+                {{#each @root.blankDice}}<i class="fa-regular fa-square" inert></i>{{/each}}
+              </button>
+              {{/if}}
+            </li>
+            {{/each}}
+          </ol>
+        </div>
+        {{/if}}
         <ul class="ability-scores unlist {{#unless canAdjust}}improved-chargen-placed{{/unless}}">
           <label>
             {{hint}}
             {{#if toPlace}}<p class="cap">{{toPlace}}</p>{{/if}}
-            {{#if rollHint}}<p class="cap">{{rollHint}}</p>{{/if}}
+            {{#unless pool}}{{#if rollHint}}<p class="cap">{{rollHint}}</p>{{/if}}{{/unless}}
           </label>
           {{#each abilities}}
           <li data-score="{{key}}">
@@ -51,12 +73,13 @@
             {{#if @root.canAdjust}}
             <button type="button" class="unbutton control-button plus" name="{{key}}-plus" data-action="adjust" data-ability="{{key}}" data-by="1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.Raise" ability=label}}" {{#unless canIncrease}}disabled{{/unless}}><i class="fas fa-plus" inert></i></button>
             {{/if}}
-            {{#if canRoll}}
-            <button type="button" class="improved-chargen-roll" name="{{key}}-roll" data-action="roll" data-index="{{index}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollFor" score=label}}"><i class="fa-solid fa-dice" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Scores.Roll"}}</button>
-            {{/if}}
             {{/if}}
             <div class="delta">{{modifier}}</div>
-            {{#if @root.canRoll}}
+            {{#if canRoll}}
+            <button type="button" class="improved-chargen-dice improved-chargen-roll" name="{{key}}-roll" data-action="roll" data-index="{{index}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollFor" score=label}}" data-tooltip>
+              {{#each @root.blankDice}}<i class="fa-regular fa-square" inert></i>{{/each}}
+            </button>
+            {{else if @root.canRoll}}
             <div class="improved-chargen-dice" aria-hidden="true">
               {{#each dice}}<i class="fa-solid {{icon}} {{#if dropped}}dropped{{/if}}"></i>{{/each}}
             </div>
@@ -64,21 +87,6 @@
           </li>
           {{/each}}
         </ul>
-        {{#if pool}}
-        <ol class="improved-chargen-pool unlist">
-          {{#each pool}}
-          <li {{#if placed}}class="placed"{{/if}}>
-            <strong>{{#if total}}{{total}}{{else}}{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}{{/if}}</strong>
-            {{#unless total}}
-            <button type="button" class="improved-chargen-roll" name="pool-{{index}}-roll" data-action="roll" data-index="{{index}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollFor" score=label}}"><i class="fa-solid fa-dice" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Scores.Roll"}}</button>
-            {{/unless}}
-            <div class="improved-chargen-dice" aria-hidden="true">
-              {{#each dice}}<i class="fa-solid {{icon}} {{#if dropped}}dropped{{/if}}"></i>{{/each}}
-            </div>
-          </li>
-          {{/each}}
-        </ol>
-        {{/if}}
         {{#if canStartOver}}
         <button type="button" name="start-over" data-action="startOver"><i class="fa-solid fa-rotate-left" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Scores.StartOver"}}</button>
         {{/if}}

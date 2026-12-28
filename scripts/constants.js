@@ -13,3 +13,7 @@ export const METHODS = {
   best3: "IMPROVED_CHARGEN.Wizard.Method.Best3",
   order3: "IMPROVED_CHARGEN.Wizard.Method.Order3"
 };
+
+/** Every template, loaded with the scripts so that the two always match. */
+export const TEMPLATES = ["ability-scores", "score-rolls", "spells", "wizard-options"]
+  .map((name) => `modules/${ID}/templates/${name}.hbs`);

@@ -48,25 +48,42 @@
   min-height: 1.25rem;
 }
 
-.improved-chargen-wizard :is(.ability-scores, .improved-chargen-pool) .improved-chargen-dice {
+.improved-chargen-wizard .improved-chargen-dice {
   grid-area: dice;
-  min-height: 1.25rem;
+  align-items: center;
+  height: 1.75rem;
+  min-height: 0;
 }
 
-/* The six rolls to place, laid out like the abilities above them. */
+.improved-chargen-wizard .flow[data-type] .improved-chargen-placed {
+  margin-block-end: 0.5rem;
+}
+
+/* The six rolls to place, laid out like the abilities below them. */
 .improved-chargen-wizard .improved-chargen-pool {
+  margin-block-start: 0.5rem;
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-pool p {
+  margin: 0;
+  font-size: var(--font-size-18);
+}
+
+.improved-chargen-wizard .improved-chargen-pool .cap {
+  font-size: var(--font-size-13);
+}
+
+.improved-chargen-wizard .improved-chargen-pool ol {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem 20px;
-  margin: 0.5rem 0;
+  margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .improved-chargen-wizard .improved-chargen-pool li {
-  display: grid;
-  grid-template: "value" 2.25rem "dice" auto / 1fr;
-  row-gap: 4px;
   margin: 0;
 }
 
@@ -75,30 +92,15 @@
 }
 
 .improved-chargen-wizard .improved-chargen-pool strong {
-  grid-area: value;
-  place-self: center;
   font-size: var(--font-size-20);
 }
 
-/* Lies over a score that hasn't been rolled, and shows when it is pointed at or focused. */
-.improved-chargen-wizard .improved-chargen-roll {
-  position: absolute;
-  inset: 0;
-  grid-area: value;
+/* Blank dice, to click. As tall as the dice that take their place. */
+.improved-chargen-wizard button.improved-chargen-roll {
   width: 100%;
-  height: 100%;
-  min-height: 0;
   margin: 0;
-}
-
-.improved-chargen-wizard :is(.ability-scores, .improved-chargen-pool) li {
-  position: relative;
-}
-
-@media (hover: hover) {
-  .improved-chargen-wizard .improved-chargen-roll:not(:hover, :focus-visible) {
-    opacity: 0;
-  }
+  padding: 0;
+  cursor: pointer;
 }
 
 /* The rolls in chat: an ability or a roll number, its dice and the total. */
