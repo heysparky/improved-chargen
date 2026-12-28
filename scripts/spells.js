@@ -235,6 +235,8 @@ export class SpellsWindow extends WizardWindow {
     const levels = [...new Set(spells.map((spell) => spell.level))].sort((a, b) => a - b);
     return {
       preview: this.#wizard.preview,
+      // The name comes after this step if the player left it for later.
+      nameLater: this.#wizard.nameLater,
       hint: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Hint", { class: className }),
       hasBook,
       counts: kinds.map((kind) => ({

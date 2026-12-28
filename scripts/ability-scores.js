@@ -39,7 +39,7 @@ function currentScores({ scores: state, options }) {
   return ABILITIES.map((key, index) => values[inTurn(method, options) ? index : order[index]] ?? null);
 }
 
-/** The first step: a name, a level if the GM offers a choice, a method and six scores. */
+/** The scores step: a level if the GM offers a choice, a method and six scores. */
 export class AbilityScoresWindow extends WizardWindow {
   constructor(wizard, options) {
     super(options);
@@ -78,7 +78,7 @@ export class AbilityScoresWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { name, defaultName, scores: state, options, preview } = this.#wizard;
+    const { scores: state, options, preview } = this.#wizard;
     const methods = Object.keys(METHODS).filter((method) => options.methods[method]);
     if (!methods.includes(state.method)) state.method = methods[0];
     const { method } = state;
@@ -101,8 +101,6 @@ export class AbilityScoresWindow extends WizardWindow {
     const toPlace = method === "array" && values.filter(isUnplaced).sort((a, b) => b - a);
 
     return {
-      name,
-      defaultName,
       preview,
       // With no choice to make, a level is only worth showing when it isn't the usual first one.
       showLevel: max > 1,
@@ -172,8 +170,7 @@ export class AbilityScoresWindow extends WizardWindow {
     super._onChangeForm(formConfig, event);
     const { name, value, dataset } = event.target;
     const state = this.#wizard.scores;
-    if (name === "name") this.#wizard.name = value.trim();
-    else if (name === "level") this.#wizard.level = Number(value);
+    if (name === "level") this.#wizard.level = Number(value);
     else if (name === "method") {
       state.method = value;
       this.render();
