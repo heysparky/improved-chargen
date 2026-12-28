@@ -5,6 +5,7 @@ const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 const POINTS = 27;
 const COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 const FORMULAS = { best3: "4d6kh3", order3: "3d6" };
+const DICE = { best3: 4, order3: 3 };
 
 /** Nothing is placed until the player chooses. */
 const unplaced = () => ABILITIES.map(() => null);
@@ -95,7 +96,7 @@ export class AbilityScoresWindow extends WizardWindow {
     const order = downTheLine ? null : state[method].order;
     const complete = rolls?.every(Boolean);
     // One line whose words change, so the scores stay put between rolls.
-    const rollHint = complete ? !preview && "InChat" : downTheLine ? "RollHere" : "RollBelow";
+    const rollHint = complete ? !preview && "InChat" : "RollHere";
     const isUnplaced = (value, index) => !order.includes(index);
     const toPlace = method === "array" && values.filter(isUnplaced).sort((a, b) => b - a);
 
@@ -112,6 +113,8 @@ export class AbilityScoresWindow extends WizardWindow {
         ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PointsLeft", { left, total: POINTS })
         : game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${downTheLine ? "InOrder" : "Place"}`),
       canRoll: method in FORMULAS,
+      // Stands where the dice will be, as the button that rolls them.
+      blankDice: Array.fromRange(DICE[method] ?? 0),
       rollHint: rolls && rollHint && game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${rollHint}`),
       canStartOver: complete,
       toPlace: toPlace?.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ToPlace", { scores: toPlace.join(", ") }),

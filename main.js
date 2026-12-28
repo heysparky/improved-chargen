@@ -1,10 +1,13 @@
-import { ID } from "./scripts/constants.js";
+import { ID, TEMPLATES } from "./scripts/constants.js";
 import { onAbilityScoreFlow, onHitPointRoll, refreshWizard, startWizard } from "./scripts/wizard.js";
 import { addActorsTabButton, addSheetButton } from "./scripts/wizard-buttons.js";
 import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
 
 Hooks.once("init", () => {
+  // Now, not when first used: after an update, an open page must not mix old scripts with new templates.
+  foundry.applications.handlebars.loadTemplates(TEMPLATES);
+
   game.settings.registerMenu(ID, "wizardOptions", {
     name: "IMPROVED_CHARGEN.Setting.Name",
     label: "IMPROVED_CHARGEN.Setting.Label",
