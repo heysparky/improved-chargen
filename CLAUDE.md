@@ -21,11 +21,11 @@ Improved Chargen (`improved-chargen`) is a Foundry VTT V14 module that adds a ch
 - The wizard extends the system's own character creation in the system's own look. It uses the system's CSS classes and variables, never fixed colours, so it follows each player's theme.
 - `scripts/wizard.js` runs the steps. The character is plain data in memory until the end, so stopping leaves nothing behind.
 - Nothing is placed for the player: scores start as "--", and taking a number from another ability sends that ability back to "--". Numbers another ability has are dimmed in the lists, but stay choosable.
+- One press rolls all six scores. The window lists the six abilities from the start, and shows each score's dice with its ability. The chat message has its own list (`templates/score-rolls.hbs`), because the system hides roll flavors in chat.
 - Species, background and class are the system's own Compendium Browser and advancement windows (`scripts/origin-steps.js`). A `dnd5e.preAdvancementManagerComplete` hook takes the result and stops the system saving it. If one of these steps fails, the player finishes on the sheet.
 - The GM's options set a range of starting levels, 1 to 1 at first. The class is added at the chosen level, so the system's window walks through every level. From level 2 on, `automaticApplication` makes it show only the steps with a choice. Afterwards `finishClass` sets experience and fills hit points and spell slots. The wizard has no multiclassing.
 - The spells step (`scripts/spells.js`) reads the numbers from the class's scale values and preparation formula, and the spells from the system's spell list registry, through the Compendium Browser's sources. Only what the class data lacks is in the code: the size of a wizard's spellbook, and which other lists a class can use. Never copy spell names or text into the repo. A character with nothing to choose skips the step.
 - Players never get permission to create actors, and the module never changes that permission. A finished character waits in the `newCharacter` flag on the player's own user, and the active GM's client creates it (`scripts/new-character.js`), at once or at login.
-- The words for "How your scores show" are read from the GM's own books or typed by the GM. The Player's Handbook ones are not openly licensed, so never put them in this repo.
 - `scripts/wizard-options.js` holds the GM's options, saved as the world setting `wizard`.
 
 ## Working here

@@ -1,0 +1,11 @@
+<ul class="improved-chargen-chat-rolls unlist">
+  {{#each rolls}}
+  <li>
+    <span>{{label}}</span>
+    <span class="improved-chargen-dice" aria-hidden="true">
+      {{#each dice}}<i class="fa-solid {{icon}} {{#if dropped}}dropped{{/if}}"></i>{{/each}}
+    </span>
+    <strong>{{total}}</strong>
+  </li>
+  {{/each}}
+</ul>

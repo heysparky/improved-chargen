@@ -1,14 +1,7 @@
-import { ID, ABILITIES, MAX_LEVEL, METHODS } from "./constants.js";
-import { findBookTables } from "./score-traits.js";
+import { ID, MAX_LEVEL, METHODS } from "./constants.js";
 import { startWizard } from "./wizard.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
-const TRAITS = {
-  book: "IMPROVED_CHARGEN.WizardOptions.Traits.Book",
-  own: "IMPROVED_CHARGEN.WizardOptions.Traits.Own",
-  hidden: "IMPROVED_CHARGEN.WizardOptions.Traits.Hidden"
-};
 
 /** What the GM allows in the character creation wizard, saved as one world setting. */
 export class WizardOptions extends foundry.abstract.DataModel {
@@ -19,9 +12,7 @@ export class WizardOptions extends foundry.abstract.DataModel {
     return {
       levels: forEach(["min", "max"], level),
       methods: forEach(Object.keys(METHODS), () => new f.BooleanField({ initial: true })),
-      customize: new f.BooleanField(),
-      traits: new f.StringField({ required: true, blank: false, choices: TRAITS, initial: "book" }),
-      words: forEach(ABILITIES, () => new f.SchemaField({ high: new f.StringField(), low: new f.StringField() }))
+      customize: new f.BooleanField()
     };
   }
 }
@@ -48,10 +39,7 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
       methods: Object.entries(METHODS).map(([key, label]) => ({
         name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key]
       })),
-      customize: saved.customize,
-      traits: Object.entries(TRAITS).map(([value, label]) => ({ value, label, checked: value === saved.traits })),
-      book: await bookStatus(),
-      words: ABILITIES.map((key) => ({ key, label: CONFIG.DND5E.abilities[key].label, ...saved.words[key] }))
+      customize: saved.customize
     };
   }
 
@@ -84,13 +72,3 @@ const METHOD_HINTS = {
   best3: "IMPROVED_CHARGEN.WizardOptions.Best3Hint",
   order3: "IMPROVED_CHARGEN.WizardOptions.Order3Hint"
 };
-
-/** Tell the GM whether players will get words from a book. */
-async function bookStatus() {
-  const book = await findBookTables();
-  if (!book) return { warning: true, text: game.i18n.localize("IMPROVED_CHARGEN.WizardOptions.Traits.NotFound") };
-  const player = game.users.find((user) => user.role === CONST.USER_ROLES.PLAYER);
-  const hidden = player && !book.pack.testUserPermission(player, "OBSERVER");
-  const key = hidden ? "IMPROVED_CHARGEN.WizardOptions.Traits.NoAccess" : "IMPROVED_CHARGEN.WizardOptions.Traits.Found";
-  return { warning: hidden, text: game.i18n.format(key, { name: book.pack.title }) };
-}
