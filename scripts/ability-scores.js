@@ -9,6 +9,9 @@ const FORMULAS = { best3: "4d6kh3", order3: "3d6" };
 /** Nothing is placed until the player chooses. */
 const unplaced = () => ABILITIES.map(() => null);
 
+/** Six rolls, each null until it is made. */
+const unrolled = () => ABILITIES.map(() => null);
+
 const spent = (scores) => scores.reduce((total, score) => total + COSTS[score], 0);
 
 /** Every method keeps its own scores, so trying another method loses nothing. */
@@ -18,8 +21,8 @@ export function newScoreState() {
     // Which value each ability has, as positions in the list of values, or null for none yet.
     array: { order: unplaced() },
     points: { scores: [8, 8, 8, 8, 8, 8] },
-    best3: { order: unplaced(), rolls: [] },
-    order3: { order: unplaced(), rolls: [] }
+    best3: { order: unplaced(), rolls: unrolled() },
+    order3: { order: unplaced(), rolls: unrolled() }
   };
 }
 
@@ -31,7 +34,7 @@ function currentScores({ scores: state, options }) {
   const { method } = state;
   if (method === "points") return state.points.scores;
   const { order, rolls } = state[method];
-  const values = rolls?.map((roll) => roll.total) ?? STANDARD_ARRAY;
+  const values = rolls?.map((roll) => roll?.total) ?? STANDARD_ARRAY;
   return ABILITIES.map((key, index) => values[inTurn(method, options) ? index : order[index]] ?? null);
 }
 
@@ -60,7 +63,8 @@ export class AbilityScoresWindow extends WizardWindow {
   };
 
   #wizard;
-  #rolling = false;
+  /** The rolls being made now, so a double click makes only one. */
+  #pending = new Set();
 
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Scores.Subtitle");
@@ -86,10 +90,12 @@ export class AbilityScoresWindow extends WizardWindow {
     const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
     const downTheLine = inTurn(method, options);
     const { rolls } = state[method];
-    const values = rolls?.map((roll) => roll.total) ?? STANDARD_ARRAY;
+    const values = rolls?.map((roll) => roll?.total) ?? STANDARD_ARRAY;
     // Where the player's choices are, for the methods that have any.
     const order = downTheLine ? null : state[method].order;
-    const complete = rolls?.length === ABILITIES.length;
+    const complete = rolls?.every(Boolean);
+    // One line whose words change, so the scores stay put between rolls.
+    const rollHint = complete ? !preview && "InChat" : downTheLine ? "RollHere" : "RollBelow";
     const isUnplaced = (value, index) => !order.includes(index);
     const toPlace = method === "array" && values.filter(isUnplaced).sort((a, b) => b - a);
 
@@ -106,19 +112,25 @@ export class AbilityScoresWindow extends WizardWindow {
         ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PointsLeft", { left, total: POINTS })
         : game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${downTheLine ? "InOrder" : "Place"}`),
       canRoll: method in FORMULAS,
-      rollLabel: this.#rollLabel(method, complete),
-      rolled: rolls?.length > 0,
-      canStartOver: method === "order3" && complete,
+      rollHint: rolls && rollHint && game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${rollHint}`),
+      canStartOver: complete,
       toPlace: toPlace?.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ToPlace", { scores: toPlace.join(", ") }),
-      // The rolls no ability has yet, with their dice.
-      unplaced: order && rolls?.filter(isUnplaced).sort((a, b) => b.total - a.total),
+      // The six rolls to place. Those an ability has are dimmed.
+      pool: order && rolls?.map((roll, index) => ({
+        ...roll,
+        index,
+        label: game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollNumber", { number: index + 1 }),
+        placed: order.includes(index)
+      })),
       canFinish: scores.every((score) => score !== null),
       canAdjust: method === "points",
       abilities: ABILITIES.map((key, index) => {
         const score = scores[index];
         return {
           key,
+          index,
           score,
+          canRoll: downTheLine && !rolls[index],
           label: CONFIG.DND5E.abilities[key].label,
           modifier: score === null ? "" : signed.format(Math.floor((score - 10) / 2)),
           values: order && values
@@ -128,6 +140,7 @@ export class AbilityScoresWindow extends WizardWindow {
               selected: i === order[index],
               taken: i !== order[index] && order.includes(i)
             }))
+            .filter(({ value }) => value)
             .sort((a, b) => b.value - a.value),
           dice: rolls?.[order ? order[index] : index]?.dice,
           canDecrease: score > 8,
@@ -171,17 +184,6 @@ export class AbilityScoresWindow extends WizardWindow {
     }
   }
 
-  /** The words on the roll button. 3d6 is rolled one at a time, and has no button once all six are made. */
-  #rollLabel(method, complete) {
-    const { scores: state, options } = this.#wizard;
-    if (method !== "order3") return game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${complete ? "RollAgain" : "Roll"}`);
-    if (complete) return null;
-    const next = state.order3.rolls.length;
-    return inTurn(method, options)
-      ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollAbility", { ability: CONFIG.DND5E.abilities[ABILITIES[next]].label })
-      : game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollNext", { number: next + 1, total: ABILITIES.length });
-  }
-
   static #onAdjust(event, button) {
     const { scores } = this.#wizard.scores.points;
     const index = ABILITIES.indexOf(button.dataset.ability);
@@ -191,53 +193,52 @@ export class AbilityScoresWindow extends WizardWindow {
     this.render();
   }
 
-  static async #onRoll() {
-    if (this.#rolling) return;
+  /** Roll the score that was clicked: an ability's own, or one of six to place. */
+  static async #onRoll(event, button) {
     const { scores: state, options, preview } = this.#wizard;
     const { method } = state;
-    // 4d6 rolls all six at once. 3d6 makes the next roll, for the next ability or for the pool.
-    const single = method === "order3";
-    const first = single ? state.order3.rolls.length : 0;
-    if (first >= ABILITIES.length) return;
+    const { rolls } = state[method];
+    const index = Number(button.dataset.index);
+    const pending = `${method}-${index}`;
+    if (rolls[index] || this.#pending.has(pending)) return;
+    this.#pending.add(pending);
     const downTheLine = inTurn(method, options);
-    this.#rolling = true;
-    let rolls, results;
+    let roll;
     try {
-      rolls = await Promise.all(Array.fromRange(single ? 1 : ABILITIES.length).map(() => new Roll(FORMULAS[method]).evaluate()));
-      results = rolls.map((roll, index) => ({
+      roll = await new Roll(FORMULAS[method]).evaluate();
+      rolls[index] = {
         label: downTheLine
-          ? CONFIG.DND5E.abilities[ABILITIES[first + index]].label
-          : game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollNumber", { number: first + index + 1 }),
+          ? CONFIG.DND5E.abilities[ABILITIES[index]].label
+          : game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollNumber", { number: index + 1 }),
         total: roll.total,
         dice: roll.dice[0].results
           .map(({ result, active }) => ({ icon: DICE_ICONS[result], dropped: !active }))
           .sort((a, b) => a.dropped - b.dropped)
-      }));
-      if (single) state.order3.rolls.push(...results);
-      else state[method] = { order: unplaced(), rolls: results };
+      };
     } finally {
-      this.#rolling = false;
+      this.#pending.delete(pending);
     }
     // The window comes first, so nothing in chat can keep the scores from showing.
     await this.render();
-    if (!preview) await this.#showInChat(downTheLine ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[method], rolls, results);
+    if (!preview) await this.#showInChat(downTheLine ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[method], roll, rolls[index]);
   }
 
-  /** Clear the 3d6 rolls, to make them again. */
+  /** Clear this method's rolls, to make them again. */
   static #onStartOver() {
-    this.#wizard.scores.order3 = newScoreState().order3;
+    const { scores: state } = this.#wizard;
+    state[state.method] = newScoreState()[state.method];
     this.render();
   }
 
   /** Everyone sees every roll, so rolling again is no secret. */
-  async #showInChat(method, rolls, results) {
+  async #showInChat(method, roll, result) {
     // The system hides the flavor of each roll in chat, so our own list names them.
-    const content = await foundry.applications.handlebars.renderTemplate(`modules/${ID}/templates/score-rolls.hbs`, { rolls: results });
+    const content = await foundry.applications.handlebars.renderTemplate(`modules/${ID}/templates/score-rolls.hbs`, { rolls: [result] });
     return foundry.documents.ChatMessage.implementation.create({
       speaker: { alias: this.#wizard.name || this.#wizard.defaultName },
       flavor: game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ChatFlavor", { method: game.i18n.localize(method) }),
       content,
-      rolls,
+      rolls: [roll],
       sound: CONFIG.sounds.dice
     });
   }
