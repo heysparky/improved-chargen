@@ -86,12 +86,11 @@ export async function saveImage(actor, text) {
   const file = new File([copy], `${actor.id}.${copy.type.split("/")[1]}`, { type: copy.type });
   const { path } = await FilePicker.implementation.upload("data", folder, file, {}, { notify: false }) || {};
   if (!path) throw new Error(`The server did not save ${file.name}`);
-  const updates = { img: path };
-  // Keep a token picture that someone has already chosen.
-  const { src } = actor.prototypeToken.texture;
-  const unchosen = [actor.img, Actor.implementation.getDefaultArtwork(actor.toObject()).texture.src];
-  if (!src || unchosen.includes(src)) updates["prototypeToken.texture.src"] = path;
-  await actor.update(updates);
+  // Only the portrait. The token picture stays as it was, also if Foundry copies a new portrait to it.
+  const { src } = actor.toObject().prototypeToken.texture;
+  const token = { "prototypeToken.texture.src": src };
+  await actor.update({ img: path, ...token });
+  if (actor.toObject().prototypeToken.texture.src !== src) await actor.update(token);
 }
 
 /** The world's own folder for these images, made when it is first needed. */
