@@ -19,7 +19,7 @@ Improved Chargen (`improved-chargen`) is a Foundry VTT V14 module that adds a ch
 - `main.js` registers the settings and the hooks. `module.json` requires the `dnd5e` system, so the code never checks for it.
 - The wizard extends the system's own character creation in the system's own look. It uses the system's CSS classes and variables, never fixed colours, so it follows each player's theme.
 - `scripts/wizard.js` runs the steps. The character is plain data in memory until the end, so stopping leaves nothing behind.
-- Nothing is placed for the player: scores start as "--", and taking a number from another ability sends that ability back to "--".
+- Nothing is placed for the player: scores start as "--", and taking a number from another ability sends that ability back to "--". Numbers another ability has are dimmed in the lists, but stay choosable.
 - Species, background and class are the system's own Compendium Browser and advancement windows (`scripts/origin-steps.js`). A `dnd5e.preAdvancementManagerComplete` hook takes the result and stops the system saving it. If one of these steps fails, the player finishes on the sheet.
 - Players never get permission to create actors, and the module never changes that permission. A finished character waits in the `newCharacter` flag on the player's own user, and the active GM's client creates it (`scripts/new-character.js`), at once or at login.
 - The words for "How your scores show" are read from the GM's own books or typed by the GM. The Player's Handbook ones are not openly licensed, so never put them in this repo.
