@@ -3,7 +3,7 @@
     "Setting": {
       "Name": "Character creation",
       "Label": "Character Creation Options",
-      "Hint": "Choose which ability score methods players can use, whether they can customize backgrounds, and where the words for their scores come from."
+      "Hint": "Choose which levels characters can start at, which ability score methods players can use, whether they can customize backgrounds, and where the words for their scores come from."
     },
     "Wizard": {
       "Title": "Create Character",
@@ -27,6 +27,7 @@
       "Scores": {
         "Subtitle": "Ability Scores • Step 1 of 4",
         "Name": "Name",
+        "Level": "Level",
         "Method": "Method",
         "Place": "Choose a number for each ability",
         "ToPlace": "Still to place: {scores}",
@@ -59,6 +60,7 @@
         "Prepared": "Prepared",
         "Count": "{count} of {limit}",
         "Prepare": "Prepare {spell}",
+        "GoTo": "Go to {level}",
         "Owned": "You already have this",
         "Later": "You can also choose the rest later, on your character sheet.",
         "NotFound": "No spells were found for {class}, so you can choose them on your character sheet."
@@ -82,6 +84,12 @@
     },
     "WizardOptions": {
       "Title": "Character Creation Options",
+      "Levels": {
+        "Title": "Starting level",
+        "Min": "Lowest",
+        "Max": "Highest",
+        "Hint": "Players choose a level in this range. If both are the same, every new character starts at that level."
+      },
       "Methods": "Ability score methods",
       "Best3Hint": "Players place the scores freely",
       "Order3Hint": "Old school: scores stay where they land",

@@ -3,6 +3,9 @@ export const ID = "improved-chargen";
 /** The six abilities, by the keys the D&D system uses. */
 export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
 
+/** The highest level a character can have. */
+export const MAX_LEVEL = 20;
+
 /** Ways to get ability scores, in the order players see them. */
 export const METHODS = {
   array: "IMPROVED_CHARGEN.Wizard.Method.Array",

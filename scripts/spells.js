@@ -13,6 +13,9 @@ import { WizardWindow } from "./wizard-window.js";
  */
 const SPELLBOOKS = { wizard: { atFirst: 6, perLevel: 2 } };
 
+/** Classes that can also choose from other classes' lists from some level on, which their data doesn't say either. */
+const EXTRA_LISTS = { bard: { rules: "2024", level: 10, classes: ["cleric", "druid", "wizard"] } };
+
 /**
  * What this character can choose.
  * @returns {Promise<object|null>}  Null if there is nothing to choose.
@@ -22,19 +25,23 @@ export async function getSpellChoices(source) {
   const [cls] = Object.values(actor.spellcastingClasses);
   if (!cls) return null;
   const { type, preparation } = cls.spellcasting;
-  const scale = actor.system.scale[cls.identifier] ?? {};
+  // Some subclasses cast spells when their class doesn't, and then the numbers are the subclass's.
+  const subclass = cls.subclass;
+  const caster = subclass && (subclass.system.spellcasting?.progression ?? "none") !== "none" ? subclass : cls;
+  const scale = actor.system.scale[caster.identifier] ?? {};
   const topLevel = Math.max(0, ...(CONFIG.DND5E.spellcasting[type]?.getAvailableLevels?.(actor) ?? []));
   // Older classes that know a fixed number of spells have no formula for preparing them.
-  const ready = preparation.formula ? Math.max(1, preparation.max) : scale["spells-known"]?.value ?? 0;
+  const ready = preparation.formula ? Math.max(1, preparation.max)
+    : Math.max(0, (scale["spells-known"]?.value ?? 0) - countedSpells(actor, caster));
   const book = SPELLBOOKS[cls.identifier];
   const limits = {
-    cantrips: Math.max(0, (scale["cantrips-known"]?.value ?? 0) - countedCantrips(actor, cls.identifier)),
+    cantrips: Math.max(0, (scale["cantrips-known"]?.value ?? 0) - countedCantrips(actor, caster.identifier)),
     spells: topLevel ? (book ? book.atFirst + (book.perLevel * (cls.system.levels - 1)) : ready) : 0,
     prepared: topLevel && book ? ready : null
   };
   if (!limits.cantrips && !limits.spells) return null;
 
-  const spells = await findSpells(actor, cls, limits.cantrips ? 0 : 1, limits.spells ? topLevel : 0);
+  const spells = await findSpells(actor, cls, getLists(cls, caster), limits.cantrips ? 0 : 1, limits.spells ? topLevel : 0);
   // A compendium may have fewer spells than the class allows.
   const available = (test) => spells.filter((spell) => !spell.owned && test(spell.level)).length;
   limits.cantrips = Math.min(limits.cantrips, available((level) => level === 0));
@@ -60,14 +67,40 @@ function countedCantrips(actor, identifier) {
   }).length;
 }
 
-/** The spells on the class's list between two levels, each once, sorted by name. */
-async function findSpells(actor, cls, min, max) {
-  const list = dnd5e.registry.spellLists.forType("class", cls.identifier);
-  if (!list?.identifiers.size) return [];
+/**
+ * Older classes count some spells from any list as known, and let the user
+ * choose those in the class step, so they are already used up.
+ */
+function countedSpells(actor, caster) {
+  return actor.itemTypes.spell.filter((spell) => {
+    const [itemId, advancementId] = (spell.getFlag("dnd5e", "advancementOrigin") ?? "").split(".");
+    return spell.system.level > 0 && itemId === caster.id
+      && caster.advancement.byId[advancementId]?.configuration.restriction?.level === "available";
+  }).length;
+}
+
+/** The spell lists this character chooses from. */
+function getLists(cls, caster) {
+  const { spellLists } = dnd5e.registry;
+  // The subclasses that bring spells to another class use the wizard's list, unless a book gives them their own.
+  if (caster !== cls) {
+    return [spellLists.forType("subclass", caster.identifier) ?? spellLists.forType("class", "wizard")].filter(Boolean);
+  }
+  const extra = EXTRA_LISTS[cls.identifier];
+  const hasExtra = extra && cls.system.levels >= extra.level && cls.system.source.rules === extra.rules;
+  return [cls.identifier, ...(hasExtra ? extra.classes : [])]
+    .map((identifier) => spellLists.forType("class", identifier))
+    .filter(Boolean);
+}
+
+/** The spells on these lists between two levels, each once, sorted by name. */
+async function findSpells(actor, cls, lists, min, max) {
+  const identifiers = new Set(lists.flatMap((list) => [...list.identifiers]));
+  if (!identifiers.size) return [];
   const found = await dnd5e.applications.CompendiumBrowser.fetch(Item.implementation, {
     types: new Set(["spell"]),
     filters: [
-      { k: "system.identifier", o: "in", v: list.identifiers },
+      { k: "system.identifier", o: "in", v: identifiers },
       { k: "system.level", o: "gte", v: min },
       { k: "system.level", o: "lte", v: max }
     ],
@@ -80,7 +113,7 @@ async function findSpells(actor, cls, min, max) {
   const score = ({ uuid, system }) => (
     (system.source?.rules === cls.system.source.rules ? 4 : 0)
     + (packageOf(uuid) === classPackage ? 2 : 0)
-    + (list.uuids.has(uuid) ? 1 : 0)
+    + (lists.some((list) => list.uuids.has(uuid)) ? 1 : 0)
   );
   const best = new Map();
   for (const spell of found) {
@@ -142,7 +175,7 @@ export class SpellsWindow extends WizardWindow {
   static DEFAULT_OPTIONS = {
     id: `${ID}-spells`,
     position: { width: 520 },
-    actions: { viewSpell: SpellsWindow.#onViewSpell, prepare: SpellsWindow.#onPrepare }
+    actions: { viewSpell: SpellsWindow.#onViewSpell, prepare: SpellsWindow.#onPrepare, goTo: SpellsWindow.#onGoTo }
   };
 
   static PARTS = {
@@ -210,7 +243,16 @@ export class SpellsWindow extends WizardWindow {
         done: count[kind] >= limits[kind]
       })),
       unfinished: kinds.some((kind) => count[kind] < limits[kind]),
+      // Two lists are easy to scroll through. More need a way to jump.
+      jumps: levels.length > 2 && levels.map((level) => ({
+        level,
+        text: level || game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips"),
+        label: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.GoTo", {
+          level: level ? CONFIG.DND5E.spellLevels[level] : game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips")
+        })
+      })),
       sections: levels.map((level) => ({
+        level,
         label: level === 0 ? game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips") : CONFIG.DND5E.spellLevels[level],
         spells: spells.filter((spell) => spell.level === level).map((spell) => {
           const chosen = this.#chosen.has(spell.uuid);
@@ -243,6 +285,12 @@ export class SpellsWindow extends WizardWindow {
     if (this.#chosen.get(uuid)) this.#chosen.set(uuid, false);
     else this.#prepare(uuid);
     this.render();
+  }
+
+  static #onGoTo(event, button) {
+    const list = this.element.querySelector(`.${ID}-spells`);
+    const section = list.querySelector(`[data-level="${button.dataset.level}"]`);
+    list.scrollTop += section.getBoundingClientRect().top - list.getBoundingClientRect().top;
   }
 
   static async #onViewSpell(event, target) {

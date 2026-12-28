@@ -23,15 +23,19 @@ export function chooseOrigin(type, hint, onOpen) {
 }
 
 /**
- * Add the chosen item to a character that exists only in memory.
+ * Add the chosen item to a character that exists only in memory. A class is
+ * added at the character's level, with the choices of every level up to it.
  * @returns {Promise<object|null>}  The character's new data, or null if the user stopped.
  */
-export async function addOrigin(source, uuid, onOpen) {
+export async function addOrigin(source, uuid, onOpen, level) {
   const actor = new Actor.implementation(source);
   const item = game.items.fromCompendium(await fromUuid(uuid), { keepId: true });
+  if (item.type === "class") item.system.levels = level;
+  // From level 2 on, show only the steps with something to choose, because the rest would be dozens of pages.
+  const options = { automaticApplication: item.type === "class" && level > 1 };
   const manager = game.settings.get("dnd5e", "disableAdvancements")
     ? null
-    : dnd5e.applications.advancement.AdvancementManager.forNewItem(actor, item);
+    : dnd5e.applications.advancement.AdvancementManager.forNewItem(actor, item, options);
   const result = manager?.steps.length
     ? await runAdvancement(manager, onOpen)
     : { ...source, items: [...source.items, { ...item, _id: foundry.utils.randomID() }] };
@@ -40,9 +44,23 @@ export async function addOrigin(source, uuid, onOpen) {
   // The system fills these in when it saves an item to a character, which has not happened yet.
   const added = result.items.findLast((data) => data.type === item.type);
   result.system.details[DETAILS[item.type]] = added._id;
-  const casting = new Item.implementation(added).system.spellcasting?.ability;
-  if (item.type === "class" && casting) result.system.attributes.spellcasting ||= casting;
+  if (item.type === "class") finishClass(result, added._id);
   return result;
+}
+
+/** Fill in what follows from the class and level: the spellcasting ability, experience, hit points and spell slots. */
+function finishClass(result, classId) {
+  const actor = new Actor.implementation(result);
+  // Some subclasses cast spells when their class doesn't. This covers both.
+  const casting = actor.items.get(classId).spellcasting?.ability;
+  if (casting) result.system.attributes.spellcasting ||= casting;
+  const { attributes, details, spells } = actor.system;
+  result.system.details.xp.value = Math.max(details.xp.value, details.xp.min);
+  // A new character is rested. Later levels can raise Constitution, which the system adds only to the maximum.
+  if (attributes.hp.max) result.system.attributes.hp.value = attributes.hp.max;
+  for (const [key, slot] of Object.entries(spells)) {
+    if (slot.max) foundry.utils.setProperty(result.system, `spells.${key}.value`, slot.max);
+  }
 }
 
 /** Run the system's advancement window, and take its result instead of letting it save. */

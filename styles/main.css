@@ -74,6 +74,17 @@
   color: var(--dnd5e-color-gold);
 }
 
+.improved-chargen-wizard .improved-chargen-spell-jumps {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.improved-chargen-wizard .improved-chargen-spell-jumps button {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding: 0 0.4rem;
+}
+
 /* Hidden rather than removed, so the window keeps its height. */
 .improved-chargen-wizard .improved-chargen-spells-done {
   visibility: hidden;
@@ -132,6 +143,21 @@
   gap: 0.75rem;
   max-height: 70vh;
   overflow-y: auto;
+}
+
+.improved-chargen-wizard-options .improved-chargen-levels {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.improved-chargen-wizard-options .improved-chargen-levels label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.improved-chargen-wizard-options .improved-chargen-levels select {
+  width: 4rem;
 }
 
 .improved-chargen-wizard-options .improved-chargen-choice {
