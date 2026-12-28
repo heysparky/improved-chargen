@@ -24,6 +24,11 @@ export function onAbilityScoreFlow(flow, element) {
   if (current && flow.manager === current.app) changeBackgroundScores(flow, element, current.options);
 }
 
+/** Called before hit points are rolled for a level. Rolls in a preview stay out of chat. */
+export function onHitPointRoll(actor, item, config) {
+  if (current?.preview && actor === current.app?.clone) config.chatMessage = false;
+}
+
 /**
  * Start the wizard.
  * @param {object} [options]
@@ -39,6 +44,8 @@ export async function startWizard({ actor = null, preview = false, options = nul
     preview,
     defaultName,
     name: "",
+    // Kept within the GM's range by the scores window.
+    level: 1,
     scores: newScoreState(),
     spells: { identifier: null, chosen: new Map() },
     traits: {},
@@ -154,7 +161,7 @@ async function originStep(wizard, source, type, hint) {
   for (;;) {
     const uuid = await chooseOrigin(type, game.i18n.localize(hint), onOpen);
     if (!uuid) return null;
-    const result = await addOrigin(source, uuid, onOpen);
+    const result = await addOrigin(source, uuid, onOpen, wizard.level);
     if (result) return result;
   }
 }

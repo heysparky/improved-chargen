@@ -1,6 +1,18 @@
 <div class="flexcol">
   <div class="improved-chargen-wizard-options-body scrollable">
     <fieldset>
+      <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Levels.Title"}}</legend>
+      <div class="improved-chargen-levels">
+        <label>{{localize "IMPROVED_CHARGEN.WizardOptions.Levels.Min"}}
+          <select name="levels.min">{{#each levels.min}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}</select>
+        </label>
+        <label>{{localize "IMPROVED_CHARGEN.WizardOptions.Levels.Max"}}
+          <select name="levels.max">{{#each levels.max}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}</select>
+        </label>
+      </div>
+      <p class="hint">{{localize "IMPROVED_CHARGEN.WizardOptions.Levels.Hint"}}</p>
+    </fieldset>
+    <fieldset>
       <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Methods"}}</legend>
       {{#each methods}}
       <label class="improved-chargen-choice">

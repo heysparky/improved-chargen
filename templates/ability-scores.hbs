@@ -7,6 +7,20 @@
           <label for="improved-chargen-character-name">{{localize "IMPROVED_CHARGEN.Wizard.Scores.Name"}}</label>
           <div class="form-fields"><input type="text" id="improved-chargen-character-name" name="name" value="{{name}}" placeholder="{{defaultName}}" autocomplete="off"></div>
         </div>
+        {{#if showLevel}}
+        <div class="form-group">
+          <label for="improved-chargen-level">{{localize "IMPROVED_CHARGEN.Wizard.Scores.Level"}}</label>
+          <div class="form-fields">
+            {{#if levels}}
+            <select id="improved-chargen-level" name="level">
+              {{#each levels}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+            </select>
+            {{else}}
+            <output id="improved-chargen-level">{{level}}</output>
+            {{/if}}
+          </div>
+        </div>
+        {{/if}}
         <div class="form-group">
           <label for="improved-chargen-method">{{localize "IMPROVED_CHARGEN.Wizard.Scores.Method"}}</label>
           <div class="form-fields">

@@ -8,9 +8,14 @@
         <span {{#if done}}class="done"{{/if}}>{{localize label}} <strong>{{text}}</strong></span>
         {{/each}}
       </div>
+      {{#if jumps}}
+      <div class="improved-chargen-spell-jumps">
+        {{#each jumps}}<button type="button" data-action="goTo" data-level="{{level}}" aria-label="{{label}}" data-tooltip>{{text}}</button>{{/each}}
+      </div>
+      {{/if}}
       <div class="improved-chargen-spells">
         {{#each sections}}
-        <div class="items-section card">
+        <div class="items-section card" data-level="{{level}}">
           <div class="items-header header"><h4 class="item-name">{{label}}</h4></div>
           <ul class="item-list unlist">
             {{#each spells}}

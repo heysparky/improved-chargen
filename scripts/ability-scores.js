@@ -34,7 +34,7 @@ function currentScores(state) {
   }
 }
 
-/** The first step: a name, a method and six scores. */
+/** The first step: a name, a level if the GM offers a choice, a method and six scores. */
 export class AbilityScoresWindow extends WizardWindow {
   constructor(wizard, options) {
     super(options);
@@ -70,6 +70,10 @@ export class AbilityScoresWindow extends WizardWindow {
     const methods = Object.keys(METHODS).filter((method) => options.methods[method]);
     if (!methods.includes(state.method)) state.method = methods[0];
     const { method } = state;
+    // The GM may have changed the levels while this window is open.
+    const { min, max } = options.levels;
+    this.#wizard.level = Math.clamp(this.#wizard.level, min, max);
+    const { level } = this.#wizard;
     const scores = currentScores(state);
     const left = POINTS - spent(state.points.scores);
     const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
@@ -81,6 +85,10 @@ export class AbilityScoresWindow extends WizardWindow {
       name,
       defaultName,
       preview,
+      // With no choice to make, a level is only worth showing when it isn't the usual first one.
+      showLevel: max > 1,
+      level,
+      levels: max > min && Array.fromRange(max - min + 1, min).map((value) => ({ value, selected: value === level })),
       methods: methods.map((value) => ({ value, label: METHODS[value], selected: value === method })),
       hint: method === "points"
         ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PointsLeft", { left, total: POINTS })
@@ -133,6 +141,7 @@ export class AbilityScoresWindow extends WizardWindow {
     const { name, value, dataset } = event.target;
     const state = this.#wizard.scores;
     if (name === "name") this.#wizard.name = value.trim();
+    else if (name === "level") this.#wizard.level = Number(value);
     else if (name === "method") {
       state.method = value;
       this.render();

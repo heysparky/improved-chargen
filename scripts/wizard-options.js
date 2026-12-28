@@ -1,4 +1,4 @@
-import { ID, ABILITIES, METHODS } from "./constants.js";
+import { ID, ABILITIES, MAX_LEVEL, METHODS } from "./constants.js";
 import { findBookTables } from "./score-traits.js";
 import { startWizard } from "./wizard.js";
 
@@ -15,7 +15,9 @@ export class WizardOptions extends foundry.abstract.DataModel {
   static defineSchema() {
     const f = foundry.data.fields;
     const forEach = (keys, field) => new f.SchemaField(Object.fromEntries(keys.map((key) => [key, field()])));
+    const level = () => new f.NumberField({ required: true, nullable: false, integer: true, min: 1, max: MAX_LEVEL, initial: 1 });
     return {
+      levels: forEach(["min", "max"], level),
       methods: forEach(Object.keys(METHODS), () => new f.BooleanField({ initial: true })),
       customize: new f.BooleanField(),
       traits: new f.StringField({ required: true, blank: false, choices: TRAITS, initial: "book" }),
@@ -40,7 +42,9 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
 
   async _prepareContext() {
     const saved = game.settings.get(ID, "wizard");
+    const levelList = (chosen) => Array.fromRange(MAX_LEVEL, 1).map((value) => ({ value, selected: value === chosen }));
     return {
+      levels: { min: levelList(saved.levels.min), max: levelList(saved.levels.max) },
       methods: Object.entries(METHODS).map(([key, label]) => ({
         name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key]
       })),
@@ -55,6 +59,9 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
   #read() {
     const { object } = new foundry.applications.ux.FormDataExtended(this.element);
     const options = foundry.utils.expandObject(object);
+    // Either way round means the same range.
+    const [min, max] = [options.levels.min, options.levels.max].map(Number).sort((a, b) => a - b);
+    options.levels = { min, max };
     if (Object.values(options.methods).some(Boolean)) return options;
     ui.notifications.warn("IMPROVED_CHARGEN.WizardOptions.NoMethod", { localize: true });
     return null;
