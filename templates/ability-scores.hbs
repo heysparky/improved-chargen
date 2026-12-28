@@ -34,7 +34,7 @@
             {{#if values}}
             <select id="improved-chargen-score-{{key}}" data-ability="{{key}}">
               <option value="">{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}</option>
-              {{#each values}}<option value="{{index}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+              {{#each values}}<option value="{{index}}" {{#if selected}}selected{{/if}} {{#if taken}}class="improved-chargen-taken"{{/if}}>{{value}}</option>{{/each}}
             </select>
             {{else}}
             {{#if @root.canAdjust}}

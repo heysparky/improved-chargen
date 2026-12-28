@@ -98,7 +98,12 @@ export class AbilityScoresWindow extends WizardWindow {
           label: CONFIG.DND5E.abilities[key].label,
           modifier: score === null ? "" : signed.format(Math.floor((score - 10) / 2)),
           values: order && values
-            .map((value, i) => ({ index: i, value, selected: i === order[index] }))
+            .map((value, i) => ({
+              index: i,
+              value,
+              selected: i === order[index],
+              taken: i !== order[index] && order.includes(i)
+            }))
             .sort((a, b) => b.value - a.value),
           dice: rolls?.[order ? order[index] : index]?.dice,
           canDecrease: score > 8,

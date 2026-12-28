@@ -23,6 +23,11 @@
   text-align-last: center;
 }
 
+/* Another ability has this number. It can still be chosen, which takes it from that ability. */
+.improved-chargen-wizard .improved-chargen-placed option.improved-chargen-taken {
+  color: color-mix(in srgb, var(--color-text-primary) 60%, var(--dnd5e-background-parchment));
+}
+
 .improved-chargen-wizard .ability-scores input {
   text-align: center;
 }
