@@ -23,14 +23,14 @@ export function newScoreState() {
   };
 }
 
-/** The six scores for the chosen method, null where none is placed yet. Null altogether before rolling. */
+/** The six scores for the chosen method, null where there is none yet. */
 function currentScores(state) {
   const { array, points, best3, order3 } = state;
   switch (state.method) {
     case "array": return array.order.map((index) => STANDARD_ARRAY[index] ?? null);
     case "points": return points.scores;
-    case "best3": return best3.rolls && best3.order.map((index) => best3.rolls[index]?.total ?? null);
-    case "order3": return order3.rolls?.map((roll) => roll.total) ?? null;
+    case "best3": return best3.order.map((index) => best3.rolls?.[index]?.total ?? null);
+    case "order3": return ABILITIES.map((key, index) => order3.rolls?.[index].total ?? null);
   }
 }
 
@@ -50,7 +50,12 @@ export class AbilityScoresWindow extends WizardWindow {
     }
   };
 
-  static PARTS = { manager: { template: `modules/${ID}/templates/ability-scores.hbs` } };
+  static PARTS = {
+    manager: {
+      template: `modules/${ID}/templates/ability-scores.hbs`,
+      templates: [`modules/${ID}/templates/score-rolls.hbs`]
+    }
+  };
 
   #wizard;
   #rolling = false;
@@ -77,9 +82,10 @@ export class AbilityScoresWindow extends WizardWindow {
     const scores = currentScores(state);
     const left = POINTS - spent(state.points.scores);
     const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
-    const values = method === "best3" ? state.best3.rolls?.map((roll) => roll.total) : STANDARD_ARRAY;
+    const values = method === "best3" ? (state.best3.rolls ?? []).map((roll) => roll.total) : STANDARD_ARRAY;
     const { rolls, order } = state[method];
-    const toPlace = order && values?.filter((value, index) => !order.includes(index)).sort((a, b) => b - a);
+    const isUnplaced = (value, index) => !order.includes(index);
+    const toPlace = method === "array" && values.filter(isUnplaced).sort((a, b) => b - a);
 
     return {
       name,
@@ -96,9 +102,11 @@ export class AbilityScoresWindow extends WizardWindow {
       canRoll: method in FORMULAS,
       rolled: !!rolls,
       toPlace: toPlace?.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ToPlace", { scores: toPlace.join(", ") }),
-      canFinish: scores?.every((score) => score !== null),
+      // The 4d6 rolls no ability has yet, with their dice.
+      unplaced: method === "best3" && rolls?.filter(isUnplaced).sort((a, b) => b.total - a.total),
+      canFinish: scores.every((score) => score !== null),
       canAdjust: method === "points",
-      abilities: scores && ABILITIES.map((key, index) => {
+      abilities: ABILITIES.map((key, index) => {
         const score = scores[index];
         return {
           key,
@@ -167,34 +175,41 @@ export class AbilityScoresWindow extends WizardWindow {
   static async #onRoll() {
     if (this.#rolling) return;
     this.#rolling = true;
+    const { scores: state, preview } = this.#wizard;
+    const { method } = state;
+    let rolls, results;
     try {
-      const { scores: state, preview } = this.#wizard;
-      const { method } = state;
-      const inOrder = method === "order3";
-      const rolls = await Promise.all(ABILITIES.map((key) => (
-        new Roll(FORMULAS[method], {}, inOrder ? { flavor: CONFIG.DND5E.abilities[key].label } : {}).evaluate()
-      )));
-      if (!preview) await this.#showInChat(method, rolls);
-      state[method] = {
-        ...(inOrder ? {} : { order: unplaced() }),
-        rolls: rolls.map((roll) => ({
-          total: roll.total,
-          dice: roll.dice[0].results
-            .map(({ result, active }) => ({ icon: DICE_ICONS[result], dropped: !active }))
-            .sort((a, b) => a.dropped - b.dropped)
-        }))
-      };
+      rolls = await Promise.all(ABILITIES.map(() => new Roll(FORMULAS[method]).evaluate()));
+      results = rolls.map((roll) => ({
+        total: roll.total,
+        dice: roll.dice[0].results
+          .map(({ result, active }) => ({ icon: DICE_ICONS[result], dropped: !active }))
+          .sort((a, b) => a.dropped - b.dropped)
+      }));
+      state[method] = { ...(method === "best3" && { order: unplaced() }), rolls: results };
     } finally {
       this.#rolling = false;
     }
+    // The window comes first, so nothing in chat can keep the scores from showing.
     await this.render();
+    if (!preview) await this.#showInChat(method, rolls, results);
   }
 
   /** Everyone sees every roll, so rolling again is no secret. */
-  #showInChat(method, rolls) {
+  async #showInChat(method, rolls, results) {
+    // The system hides the flavor of each roll in chat, so our own list names the abilities.
+    const content = await foundry.applications.handlebars.renderTemplate(`modules/${ID}/templates/score-rolls.hbs`, {
+      rolls: results.map((result, index) => ({
+        ...result,
+        label: method === "order3"
+          ? CONFIG.DND5E.abilities[ABILITIES[index]].label
+          : game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollNumber", { number: index + 1 })
+      }))
+    });
     return foundry.documents.ChatMessage.implementation.create({
       speaker: { alias: this.#wizard.name || this.#wizard.defaultName },
       flavor: game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ChatFlavor", { method: game.i18n.localize(METHODS[method]) }),
+      content,
       rolls,
       sound: CONFIG.sounds.dice
     });

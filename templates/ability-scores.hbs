@@ -35,7 +35,6 @@
           {{#if rolled}}{{localize "IMPROVED_CHARGEN.Wizard.Scores.RollAgain"}}{{else}}{{localize "IMPROVED_CHARGEN.Wizard.Scores.Roll"}}{{/if}}
         </button>
         {{/if}}
-        {{#if abilities}}
         <ul class="ability-scores unlist {{#unless canAdjust}}improved-chargen-placed{{/unless}}">
           <label>
             {{hint}}
@@ -54,13 +53,13 @@
             {{#if @root.canAdjust}}
             <button type="button" class="unbutton control-button minus" name="{{key}}-minus" data-action="adjust" data-ability="{{key}}" data-by="-1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.Lower" ability=label}}" {{#unless canDecrease}}disabled{{/unless}}><i class="fas fa-minus" inert></i></button>
             {{/if}}
-            <input type="number" id="improved-chargen-score-{{key}}" value="{{score}}" readonly>
+            <input type="number" id="improved-chargen-score-{{key}}" value="{{score}}" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}" readonly>
             {{#if @root.canAdjust}}
             <button type="button" class="unbutton control-button plus" name="{{key}}-plus" data-action="adjust" data-ability="{{key}}" data-by="1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.Raise" ability=label}}" {{#unless canIncrease}}disabled{{/unless}}><i class="fas fa-plus" inert></i></button>
             {{/if}}
             {{/if}}
             <div class="delta">{{modifier}}</div>
-            {{#if dice}}
+            {{#if @root.canRoll}}
             <div class="improved-chargen-dice" aria-hidden="true">
               {{#each dice}}<i class="fa-solid {{icon}} {{#if dropped}}dropped{{/if}}"></i>{{/each}}
             </div>
@@ -68,6 +67,20 @@
           </li>
           {{/each}}
         </ul>
+        {{#if unplaced}}
+        <div class="improved-chargen-unplaced">
+          <p>{{localize "IMPROVED_CHARGEN.Wizard.Scores.Unplaced"}}</p>
+          <ul class="unlist">
+            {{#each unplaced}}
+            <li>
+              <strong>{{total}}</strong>
+              <span class="improved-chargen-dice" aria-hidden="true">
+                {{#each dice}}<i class="fa-solid {{icon}} {{#if dropped}}dropped{{/if}}"></i>{{/each}}
+              </span>
+            </li>
+            {{/each}}
+          </ul>
+        </div>
         {{/if}}
       </div>
     </div>

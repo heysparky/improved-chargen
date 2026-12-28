@@ -31,6 +31,8 @@
         "Method": "Method",
         "Place": "Choose a number for each ability",
         "ToPlace": "Still to place: {scores}",
+        "Unplaced": "Still to place",
+        "RollNumber": "Roll {number}",
         "None": "--",
         "PointsLeft": "{left} of {total} points left",
         "InOrder": "Old school: scores stay where they land",
