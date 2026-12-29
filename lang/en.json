@@ -35,7 +35,8 @@
         "Points": "Point buy",
         "Best3": "Roll 4d6, keep the best three",
         "Order3": "Roll 3d6",
-        "DownTheLine": "Roll 3d6 down the line"
+        "DownTheLine": "Roll 3d6 down the line",
+        "Typed": "Type in your own"
       },
       "Name": {
         "Subtitle": "Name • Step 1 of 8",
@@ -49,6 +50,7 @@
         "Level": "Level",
         "Method": "Method",
         "Place": "Choose a number for each ability",
+        "TypeHere": "Type a score from {min} to {max} for each ability",
         "ToPlace": "Still to place: {scores}",
         "RollNumber": "Roll {number}",
         "None": "--",
@@ -219,6 +221,7 @@
       "MulticlassHint": "From level 2 on, they can split their levels between classes. They need a score of 13 in the main abilities of each class.",
       "Methods": "Ability score methods",
       "Best3Hint": "Players place the scores freely",
+      "TypedHint": "For dice rolled at the table, for example. Players can type any scores from 3 to 18, so the reroll rules don't apply. A player who has rolled in the wizard can't type scores instead.",
       "Reroll": {
         "Title": "Players can roll a set again if:",
         "Modifiers": "its modifiers add up to at most",
