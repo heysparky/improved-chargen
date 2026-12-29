@@ -74,7 +74,7 @@
         "Prepare": "Prepare {spell}",
         "GoTo": "Go to {level}",
         "Owned": "You already have this",
-        "Later": "Not sure? You can change these later, with Change Spells on your character sheet's Spells tab.",
+        "Later": "Not sure? You can change these later, with the Change button on your character sheet's Spells tab.",
         "NotFound": "No spells were found for {class}, so you can choose them on your character sheet."
       },
       "Image": {
@@ -110,7 +110,7 @@
       }
     },
     "ChangeSpells": {
-      "Button": "Change Spells",
+      "Label": "Change",
       "ButtonFor": "Change {class} Spells",
       "Title": "Change Spells: {name}",
       "Save": "Save",

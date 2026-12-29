@@ -452,15 +452,21 @@ button.improved-chargen-create {
   min-height: 2.5rem;
 }
 
-/* The Change Spells button on a character sheet's Spells tab. */
-.improved-chargen-change-spells {
-  display: flex;
-  gap: 0.5rem;
-  margin-block: 0.5rem;
+/* The button to change spells, on each class's card on a character sheet's Spells tab. */
+.improved-chargen-change-spells button {
+  width: 2.25rem;
+  height: 1.375rem;
+  min-height: 0;
+  margin-top: 0.125rem;
+  padding: 0;
+  font-size: var(--font-size-12);
 }
 
-.improved-chargen-change-spells button {
-  flex: 1;
+/* The system spaces the card for four numbers. This makes room for the button without a wider card. */
+.spellcasting.card:has(.improved-chargen-change-spells) .info > div {
+  flex: auto;
+  padding: 0 0.25rem;
+  white-space: nowrap;
 }
 
 p.improved-chargen-create {

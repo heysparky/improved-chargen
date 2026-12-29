@@ -4,7 +4,7 @@ import { changeSpells } from "./change-spells.js";
 import { getSpellLimits } from "./spells.js";
 import { isWaiting } from "./new-character.js";
 
-/** The Create Character buttons in Foundry's Actors tab and on a blank character sheet, and Change Spells on a finished one. */
+/** The Create Character buttons in Foundry's Actors tab and on a blank character sheet, and the button to change spells on a finished one. */
 
 function makeButton(iconClass, text, onClick) {
   const button = document.createElement("button");
@@ -49,21 +49,26 @@ export function addSheetButton(sheet, element) {
   element.querySelector('[data-tab="details"] .pills-lg')?.before(createButton(() => startWizard({ actor })));
 }
 
-/** On the Spells tab, for whoever may edit a character whose class chooses spells. One button for each such class. */
+/** On the Spells tab, for whoever may edit a character whose class chooses spells. Each class's button is on its card, after the spell DC. */
 export function addSpellsButton(sheet, element) {
-  element.querySelector(`.${ID}-change-spells`)?.remove();
+  for (const old of element.querySelectorAll(`.${ID}-change-spells`)) old.remove();
   const { actor } = sheet;
   if (!sheet.isEditable || actor.pack || actor.isToken) return;
-  const classes = Object.values(actor.spellcastingClasses).filter((cls) => getSpellLimits(actor, cls));
-  if (!classes.length) return;
-  const row = document.createElement("div");
-  row.className = `${ID}-change-spells`;
-  row.append(...classes.map((cls) => makeButton(
-    "fa-wand-magic-sparkles",
-    classes.length > 1
-      ? game.i18n.format("IMPROVED_CHARGEN.ChangeSpells.ButtonFor", { class: cls.name })
-      : game.i18n.localize("IMPROVED_CHARGEN.ChangeSpells.Button"),
-    () => changeSpells(actor, cls)
-  )));
-  element.querySelector('.tab[data-tab="spells"] > .top')?.after(row);
+  const cards = element.querySelectorAll('.tab[data-tab="spells"] > .top > .spellcasting.card');
+  // The sheet draws one card for each of these classes, in this order.
+  const classes = Object.values(actor.spellcastingClasses).sort((a, b) => b.system.levels - a.system.levels);
+  classes.forEach((cls, index) => {
+    if (!getSpellLimits(actor, cls)) return;
+    const cell = document.createElement("div");
+    cell.className = `${ID}-change-spells`;
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = game.i18n.localize("IMPROVED_CHARGEN.ChangeSpells.Label");
+    const button = makeButton("fa-wand-magic-sparkles", "", () => changeSpells(actor, cls));
+    const name = game.i18n.format("IMPROVED_CHARGEN.ChangeSpells.ButtonFor", { class: cls.name });
+    button.dataset.tooltip = name;
+    button.ariaLabel = name;
+    cell.append(label, button);
+    cards[index]?.querySelector(".info > .save")?.after(cell);
+  });
 }
