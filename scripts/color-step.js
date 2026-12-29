@@ -3,7 +3,7 @@ import { WizardWindow } from "./wizard-window.js";
 import { COLOR_CHOICES, chosenColor, colorElement } from "./sheet-color.js";
 
 /**
- * The last step: the color of the art at the top of the character sheet. Each
+ * The last step: the color of the character sheet's art and headings. Each
  * choice is shown on its own corner of the sheet, side by side. It is this user's own setting,
  * saved with the finished character, so stopping changes nothing.
  */

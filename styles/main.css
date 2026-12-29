@@ -786,14 +786,20 @@ p.improved-chargen-create {
 }
 
 /*
- * The art at the top of the D&D character sheet, in the color its user chose (scripts/sheet-color.js).
- * Blending keeps the picture's light and dark, and takes only the hue from the color.
+ * The art at the top of the D&D character sheet and its headings, in the color its user chose (scripts/sheet-color.js).
+ * Blending keeps the picture's light and dark, and takes only the hue from the color. The headings keep about
+ * the lightness of the system's reds, so their white text is readable on any color.
  * The scopes are the system's own way of telling a sheet's theme, because each theme has its own picture.
  * `.application` lets this win over the older copy in Session Bookends, if both are on.
  */
 @scope (.theme-dark) to (.themed) {
   .application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color,
   :scope.application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color {
+    --dnd5e-card-header-1: oklch(from var(--improved-chargen-sheet-color) 0.28 min(c, 0.065) h);
+    --dnd5e-card-header-2: oklch(from var(--improved-chargen-sheet-color) 0.24 min(c, 0.03) h);
+    --dnd5e-color-table-header-1: var(--dnd5e-card-header-1);
+    --dnd5e-color-table-header-2: var(--dnd5e-card-header-2);
+
     .window-content::before {
       background-color: var(--improved-chargen-sheet-color);
       background-blend-mode: luminosity;
@@ -803,10 +809,15 @@ p.improved-chargen-create {
   }
 }
 
-/* The system's high contrast mode has no picture here, so its plain red stays. */
+/* The system's high contrast mode has no picture here, so all of its plain red stays. */
 @scope (.theme-light:not(.dnd5e-flag-high-contrast, .dnd5e-flag-high-contrast *)) to (.themed) {
   .application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color,
   :scope.application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color {
+    --dnd5e-card-header-1: oklch(from var(--improved-chargen-sheet-color) 0.28 min(c, 0.05) h);
+    --dnd5e-card-header-2: oklch(from var(--improved-chargen-sheet-color) 0.38 min(c, 0.12) h);
+    --dnd5e-color-table-header-1: var(--dnd5e-card-header-1);
+    --dnd5e-color-table-header-2: var(--dnd5e-card-header-2);
+
     .sheet-header {
       background-color: var(--improved-chargen-sheet-color);
       background-blend-mode: luminosity;
@@ -896,4 +907,14 @@ p.improved-chargen-create {
   height: 100%;
   margin: 0;
   padding: 0;
+}
+
+/* A heading like those on the sheet, a little larger so that it can be read. */
+.improved-chargen-color-preview .improved-chargen-color-heading {
+  padding-block-start: 5rem;
+  font-size: var(--font-size-18);
+}
+
+.improved-chargen-color-preview > .dnd5e2.sheet.actor.character .improved-chargen-color-heading h3 {
+  font-size: 1.5rem;
 }
