@@ -49,26 +49,24 @@ export function addSheetButton(sheet, element) {
   element.querySelector('[data-tab="details"] .pills-lg')?.before(createButton(() => startWizard({ actor })));
 }
 
-/** On the Spells tab, for whoever may edit a character whose class chooses spells. Each class's button is on its card, after the spell DC. */
+/** On the Spells tab, for whoever may edit a character whose class chooses spells. Each class's button is beside its card. */
 export function addSpellsButton(sheet, element) {
-  for (const old of element.querySelectorAll(`.${ID}-change-spells`)) old.remove();
+  for (const old of element.querySelectorAll(`.${ID}-change-spells`)) old.replaceWith(...old.querySelectorAll(".card"));
   const { actor } = sheet;
   if (!sheet.isEditable || actor.pack || actor.isToken) return;
   const cards = element.querySelectorAll('.tab[data-tab="spells"] > .top > .spellcasting.card');
   // The sheet draws one card for each of these classes, in this order.
   const classes = Object.values(actor.spellcastingClasses).sort((a, b) => b.system.levels - a.system.levels);
   classes.forEach((cls, index) => {
-    if (!getSpellLimits(actor, cls)) return;
-    const cell = document.createElement("div");
-    cell.className = `${ID}-change-spells`;
-    const label = document.createElement("span");
-    label.className = "label";
-    label.textContent = game.i18n.localize("IMPROVED_CHARGEN.ChangeSpells.Label");
-    const button = makeButton("fa-wand-magic-sparkles", "", () => changeSpells(actor, cls));
-    const name = game.i18n.format("IMPROVED_CHARGEN.ChangeSpells.ButtonFor", { class: cls.name });
-    button.dataset.tooltip = name;
-    button.ariaLabel = name;
-    cell.append(label, button);
-    cards[index]?.querySelector(".info > .save")?.after(cell);
+    const card = cards[index];
+    if (!card || !getSpellLimits(actor, cls)) return;
+    const text = game.i18n.localize("IMPROVED_CHARGEN.ChangeSpells.Button");
+    const button = makeButton("fa-wand-magic-sparkles", text, () => changeSpells(actor, cls));
+    button.ariaLabel = game.i18n.format("IMPROVED_CHARGEN.ChangeSpells.ButtonFor", { class: cls.name });
+    // Together in one box, so a narrow sheet never puts the button on a line of its own.
+    const pair = document.createElement("div");
+    pair.className = `${ID}-change-spells`;
+    card.replaceWith(pair);
+    pair.append(card, button);
   });
 }
