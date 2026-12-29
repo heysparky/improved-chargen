@@ -784,3 +784,116 @@ p.improved-chargen-create {
   margin: 0.5rem 0;
   text-align: center;
 }
+
+/*
+ * The art at the top of the D&D character sheet, in the color its user chose (scripts/sheet-color.js).
+ * Blending keeps the picture's light and dark, and takes only the hue from the color.
+ * The scopes are the system's own way of telling a sheet's theme, because each theme has its own picture.
+ * `.application` lets this win over the older copy in Session Bookends, if both are on.
+ */
+@scope (.theme-dark) to (.themed) {
+  .application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color,
+  :scope.application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color {
+    .window-content::before {
+      background-color: var(--improved-chargen-sheet-color);
+      background-blend-mode: luminosity;
+      /* The red in the picture has a lightness of about 0.35, so this brings it to the color's own. */
+      filter: brightness(max(0.6, var(--improved-chargen-sheet-color-light) / 0.35));
+    }
+  }
+}
+
+/* The system's high contrast mode has no picture here, so its plain red stays. */
+@scope (.theme-light:not(.dnd5e-flag-high-contrast, .dnd5e-flag-high-contrast *)) to (.themed) {
+  .application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color,
+  :scope.application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color {
+    .sheet-header {
+      background-color: var(--improved-chargen-sheet-color);
+      background-blend-mode: luminosity;
+    }
+  }
+}
+
+/* What the current choice doesn't use, here and in Configure Settings. */
+.improved-chargen-unused {
+  display: none !important;
+}
+
+/* The color step. */
+.improved-chargen-wizard .improved-chargen-color {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.improved-chargen-wizard .improved-chargen-color p {
+  margin: 0;
+}
+
+.improved-chargen-wizard .improved-chargen-color .improved-chargen-color-question {
+  font-size: var(--font-size-18);
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-color-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* The choices, each a card with a corner of the sheet. */
+.improved-chargen-wizard .improved-chargen-color-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.improved-chargen-wizard .improved-chargen-color-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.improved-chargen-wizard .improved-chargen-color-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: bold;
+}
+
+.improved-chargen-wizard .improved-chargen-color-label input {
+  flex: none;
+  margin: 0;
+}
+
+/* The top left corner of a character sheet at under half its size. The rest of the sheet is cut off here. */
+.improved-chargen-wizard .improved-chargen-color-preview {
+  position: relative;
+  height: 9.5rem;
+  overflow: hidden;
+  border-radius: 5px;
+  outline: 1px solid var(--dnd5e-color-gold);
+}
+
+.improved-chargen-wizard .improved-chargen-color-choice:has(:checked) .improved-chargen-color-preview {
+  outline-width: 3px;
+  box-shadow: 0 0 10px var(--dnd5e-color-gold);
+}
+
+.improved-chargen-wizard .improved-chargen-color-preview > .application {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 800px;
+  height: 700px;
+  transform: scale(0.42);
+  transform-origin: top left;
+}
+
+/* The real sheet's window has a title bar, which its content slides under. */
+.improved-chargen-color-preview > .dnd5e2.sheet.actor.character .window-content {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}

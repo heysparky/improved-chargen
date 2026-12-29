@@ -28,5 +28,5 @@ export const SHOP_KINDS = {
 export const DICE = { best3: 4, order3: 3 };
 
 /** Every template, loaded with the scripts so that the two always match. */
-export const TEMPLATES = ["name", "ability-scores", "score-rolls", "classes", "spells", "equipment", "shop", "character-image", "wizard-options"]
+export const TEMPLATES = ["name", "ability-scores", "score-rolls", "classes", "spells", "equipment", "shop", "character-image", "sheet-color", "wizard-options"]
   .map((name) => `modules/${ID}/templates/${name}.hbs`);

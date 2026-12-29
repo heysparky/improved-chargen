@@ -5,6 +5,7 @@ import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js"
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
 import { saveWaitingImage } from "./scripts/image-files.js";
 import { isRollChange } from "./scripts/rerolls.js";
+import { colorSheet, recolorSheets, registerSheetColor, toggleCustomSetting } from "./scripts/sheet-color.js";
 
 Hooks.once("init", () => {
   // Now, not when first used: after an update, an open page must not mix old scripts with new templates.
@@ -24,6 +25,7 @@ Hooks.once("init", () => {
     type: WizardOptions,
     onChange: () => refreshWizard()
   });
+  registerSheetColor();
 
   // For other modules, such as Session Bookends, whose menu can open the wizard.
   game.modules.get(ID).api = {
@@ -44,6 +46,7 @@ function finishWaiting(user) {
 Hooks.once("ready", () => game.users.forEach(finishWaiting));
 
 Hooks.on("updateUser", (user, changes) => {
+  if ("color" in changes || "character" in changes) recolorSheets();
   const wizardChanged = !!changes.flags?.[ID] && !isRollChange(changes.flags[ID]);
   if (wizardChanged) finishWaiting(user);
   if (!user.isSelf || !("character" in changes || "role" in changes || wizardChanged)) return;
@@ -56,5 +59,7 @@ Hooks.on("updateUser", (user, changes) => {
 Hooks.on("renderActorDirectory", (directory, element) => addActorsTabButton(element));
 Hooks.on("renderCharacterActorSheet", addSheetButton);
 Hooks.on("renderCharacterActorSheet", addSpellsButton);
+Hooks.on("renderCharacterActorSheet", colorSheet);
+Hooks.on("renderSettingsConfig", toggleCustomSetting);
 Hooks.on("renderAbilityScoreImprovementFlow", onAbilityScoreFlow);
 Hooks.on("dnd5e.preRollClassHitPoints", onHitPointRoll);

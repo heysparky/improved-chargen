@@ -1,0 +1,60 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        <div class="improved-chargen-color">
+          <p class="improved-chargen-color-question">{{localize "IMPROVED_CHARGEN.Wizard.Color.Question"}}</p>
+          <p>{{localize "IMPROVED_CHARGEN.Wizard.Color.Explain"}}</p>
+          <div class="improved-chargen-color-choices" role="radiogroup" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Color.Choice"}}">
+            {{#each choices}}
+            <label class="improved-chargen-color-choice" data-choice="{{value}}">
+              {{!-- The system's own classes, so its styles draw this like the real sheet. --}}
+              <div class="improved-chargen-color-preview" aria-hidden="true">
+                <div class="application dnd5e2 sheet actor character" inert>
+                  <div class="window-content">
+                    <div class="sheet-header">
+                      <div class="left">
+                        <div class="document-name">{{@root.name}}</div>
+                        <div class="class roboto-upper">{{@root.classes}}</div>
+                      </div>
+                    </div>
+                    <div class="sheet-body">
+                      <div class="main-content">
+                        <div class="sidebar">
+                          <div class="card">
+                            <div class="portrait"><img src="{{@root.portrait}}" alt=""></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="improved-chargen-color-label"><input type="radio" name="choice" value="{{value}}" {{#if selected}}checked{{/if}}> {{localize label}}</span>
+              <span class="hint">{{localize hint}}</span>
+            </label>
+            {{/each}}
+          </div>
+          <div class="improved-chargen-color-custom">
+            <div class="form-group">
+              <label>{{localize "IMPROVED_CHARGEN.Wizard.Color.Custom"}}</label>
+              <div class="form-fields">
+                <color-picker name="custom" value="{{custom}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Color.Custom"}}"></color-picker>
+              </div>
+            </div>
+            <p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Color.PickHint"}}</p>
+          </div>
+          <p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Color.Later"}}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    {{#if nameLater}}
+    <button type="submit"><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+    {{else}}
+    <button type="submit"><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
+    {{/if}}
+  </nav>
+</div>
