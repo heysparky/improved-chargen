@@ -1,5 +1,6 @@
 import { ID } from "./constants.js";
 import { WizardWindow } from "./wizard-window.js";
+import { getPortrait } from "./character-image.js";
 import { COLOR_CHOICES, chosenColor, colorElement } from "./sheet-color.js";
 
 /**
@@ -40,7 +41,7 @@ export class ColorWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { actor, color, image, preview } = this.#wizard;
+    const { color, preview } = this.#wizard;
     const { name, items } = this.#source;
     return {
       name, preview,
@@ -49,7 +50,7 @@ export class ColorWindow extends WizardWindow {
         value, label, hint: ColorWindow.HINTS[value], selected: value === color.choice
       })),
       classes: items.filter(({ type }) => type === "class").map((cls) => `${cls.name} ${cls.system.levels}`).join(" / "),
-      portrait: image ?? actor?.img ?? Actor.implementation.DEFAULT_ICON
+      portrait: getPortrait(this.#wizard)
     };
   }
 

@@ -1,4 +1,5 @@
 import { ID, ABILITIES } from "./constants.js";
+import { getPortrait } from "./character-image.js";
 import { pageKey } from "./kept-choices.js";
 import { WizardWindow } from "./wizard-window.js";
 
@@ -111,7 +112,7 @@ export class ReviewWindow extends WizardWindow {
   static DEFAULT_OPTIONS = {
     id: `${ID}-review`,
     position: { width: 600 },
-    actions: { choose: ReviewWindow.#onChoose }
+    actions: { fix: ReviewWindow.#onFix }
   };
 
   static PARTS = {
@@ -135,7 +136,7 @@ export class ReviewWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { actor: before, image, preview, lost } = this.#wizard;
+    const { preview, lost } = this.#wizard;
     const actor = new Actor.implementation(this.#source);
     const { abilities, attributes, currency, details, skills, tools, traits } = actor.system;
     const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
@@ -160,7 +161,7 @@ export class ReviewWindow extends WizardWindow {
       preview,
       lost,
       name: actor.name,
-      portrait: image ?? before?.img ?? Actor.implementation.DEFAULT_ICON,
+      portrait: getPortrait(this.#wizard),
       origin: [text("Level", { level: details.level }), find("race"), find("background")].filter(Boolean).join(" • "),
       classes: actor.itemTypes.class.map((cls) => marked(`${cls.name} ${cls.system.levels}`, cls.subclass?.name)).join(" / "),
       numbers: [
@@ -195,7 +196,7 @@ export class ReviewWindow extends WizardWindow {
     return [...choices, ...spells];
   }
 
-  static async #onChoose(event, button) {
+  static async #onFix(event, button) {
     this.jump = this.#open[button.dataset.index].jump;
     await this.close();
   }
