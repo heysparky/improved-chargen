@@ -11,6 +11,10 @@
         </label>
       </div>
       <p class="hint">{{localize "IMPROVED_CHARGEN.WizardOptions.Levels.Hint"}}</p>
+      <label class="improved-chargen-choice">
+        <input type="checkbox" name="multiclass" {{#if multiclass}}checked{{/if}}>
+        <span>{{localize "IMPROVED_CHARGEN.WizardOptions.Multiclass"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.MulticlassHint"}}</small></span>
+      </label>
     </fieldset>
     <fieldset>
       <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Methods"}}</legend>

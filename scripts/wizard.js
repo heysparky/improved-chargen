@@ -1,7 +1,8 @@
-import { ID } from "./constants.js";
+import { ID, MAX_LEVEL } from "./constants.js";
 import { NameWindow } from "./name.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
 import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
+import { ClassesWindow, describeNeeds, findUnmet, getScores } from "./classes.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { ImageWindow } from "./character-image.js";
 import { deliverCharacter } from "./new-character.js";
@@ -10,7 +11,7 @@ import { forgetRolls, restoreRolls } from "./rerolls.js";
 
 /**
  * The character creation wizard: name, ability scores, species, background,
- * class, spells and an image, then the name again if the player left it for
+ * classes, spells and an image, then the name again if the player left it for
  * later. The character is plain data in memory until the last step, so stopping
  * leaves nothing behind but the ability score rolls.
  */
@@ -54,7 +55,8 @@ export async function startWizard({ actor = null, preview = false, options = nul
     // Kept within the GM's range by the scores window.
     level: 1,
     scores: newScoreState(),
-    spells: { identifier: null, chosen: new Map() },
+    // The chosen spells of each class, by its identifier.
+    spells: new Map(),
     // The character's image as text, if the player adds one.
     image: null,
     // The original and the chosen part, if that image came from the editor.
@@ -107,8 +109,9 @@ const STEPS = [
   scoresStep,
   (wizard, source) => originStep(wizard, source, "race", "IMPROVED_CHARGEN.Wizard.Choose.Species"),
   (wizard, source) => originStep(wizard, source, "background", "IMPROVED_CHARGEN.Wizard.Choose.Background"),
-  (wizard, source) => originStep(wizard, source, "class", "IMPROVED_CHARGEN.Wizard.Choose.Class"),
-  spellsStep,
+  classStep,
+  // One for each class that casts spells. A character has at most as many classes as levels.
+  ...Array.from({ length: MAX_LEVEL }, (_, index) => (wizard, source) => spellsStep(wizard, source, index)),
   imageStep,
   (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED)
 ];
@@ -185,14 +188,74 @@ async function originStep(wizard, source, type, hint) {
   for (;;) {
     const uuid = await chooseOrigin(type, game.i18n.localize(hint), onOpen);
     if (!uuid) return null;
-    const result = await addOrigin(source, uuid, onOpen, wizard.level);
+    const result = await addOrigin(source, uuid, onOpen);
     if (result) return result;
   }
 }
 
-async function spellsStep(wizard, source) {
+/** Choose a class and, if the GM allows it, more classes to share the character's levels. */
+async function classStep(wizard, source) {
+  const onOpen = (app) => { wizard.app = app; };
+  const choose = async (hint, others = []) => {
+    const uuid = await chooseOrigin("class", game.i18n.localize(hint), onOpen, others.map(({ cls }) => cls.identifier));
+    return uuid && fromUuid(uuid);
+  };
+  const canSplit = wizard.level > 1 && wizard.options.multiclass;
+  // Closing a window goes back to the one before it.
+  for (;;) {
+    const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.Class");
+    if (!cls) return null;
+    const classes = [{ cls, levels: wizard.level }];
+    do {
+      if (canSplit && !await splitLevels(wizard, source, classes, choose)) break;
+      const result = await addClasses(wizard, source, classes, onOpen);
+      if (result) return result;
+    } while (canSplit);
+  }
+}
+
+/** Let the player divide the levels between classes. Resolves to false if they close the window. */
+async function splitLevels(wizard, source, classes, choose) {
+  const scores = getScores(source);
+  for (;;) {
+    const app = wizard.app = new ClassesWindow(wizard, classes, scores);
+    if (!await app.prompt()) return false;
+    const index = app.choosing;
+    if (index === null) return true;
+    const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.AnotherClass", classes.filter((entry, i) => i !== index));
+    if (!cls) continue;
+    if (classes[index]) classes[index].cls = cls;
+    else {
+      classes[0].levels--;
+      classes.push({ cls, levels: 1 });
+    }
+  }
+}
+
+/** Add the classes in order, each with all of its levels. Null if the player stopped, or can't have one of them after all. */
+async function addClasses(wizard, source, classes, onOpen) {
+  let result = source;
+  for (const [index, { cls, levels }] of classes.entries()) {
+    // The window lets a class through if an increase from an earlier one could be enough, so look at what was chosen.
+    const unmet = index > 0 && findUnmet(classes.slice(0, index + 1), getScores(result));
+    if (unmet) {
+      ui.notifications.warn("IMPROVED_CHARGEN.Wizard.Classes.NotMet", {
+        format: { class: unmet.name, needs: describeNeeds(unmet) }
+      });
+      return null;
+    }
+    // Above level 1, all the steps would be dozens of pages.
+    result = await addOrigin(result, cls.uuid, onOpen, { levels, onlyChoices: wizard.level > 1 });
+    if (!result) return null;
+  }
+  return result;
+}
+
+async function spellsStep(wizard, source, index) {
+  // Most of these steps are for classes the character doesn't have.
+  if (source.items.filter((item) => item.type === "class").length <= index) return SKIPPED;
   const actor = new Actor.implementation(source);
-  const [cls] = Object.values(actor.spellcastingClasses);
+  const cls = Object.values(actor.spellcastingClasses)[index];
   const choices = cls && await getSpellChoices(actor, cls);
   if (!choices) return SKIPPED;
   const app = wizard.app = new SpellsWindow(wizard, choices);

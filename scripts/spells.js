@@ -235,14 +235,12 @@ export class SpellsWindow extends WizardWindow {
       return;
     }
     // After going back, the class or what it allows may have changed, so keep only what still fits.
-    const before = wizard.spells;
+    const before = wizard.spells.get(choices.identifier) ?? [];
     this.#chosen = new Map();
-    wizard.spells = { identifier: choices.identifier, chosen: this.#chosen };
-    if (before.identifier === choices.identifier) {
-      for (const [uuid, ready] of before.chosen) {
-        this.#choose(uuid);
-        if (ready) this.#prepare(uuid);
-      }
+    wizard.spells.set(choices.identifier, this.#chosen);
+    for (const [uuid, ready] of before) {
+      this.#choose(uuid);
+      if (ready) this.#prepare(uuid);
     }
   }
 
@@ -265,7 +263,7 @@ export class SpellsWindow extends WizardWindow {
   #jumpedTo = null;
 
   get subtitle() {
-    return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Subtitle");
+    return game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Subtitle", { class: this.#choices.className });
   }
 
   get chosen() {

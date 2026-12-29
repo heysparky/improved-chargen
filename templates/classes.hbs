@@ -1,0 +1,42 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        <p>{{hint}}</p>
+        <ol class="improved-chargen-classes unlist">
+          {{#each classes}}
+          <li>
+            <img class="gold-icon" src="{{img}}" alt="">
+            <div class="improved-chargen-class-name">
+              <strong>{{name}}</strong>
+              {{#if (and first @root.several)}}<small>{{localize "IMPROVED_CHARGEN.Wizard.Classes.First"}}</small>{{/if}}
+            </div>
+            <div class="improved-chargen-class-levels">
+              {{#unless first}}
+              <button type="button" class="unbutton control-button" name="class-{{index}}-minus" data-action="adjust" data-index="{{index}}" data-by="-1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Classes.Lower" class=name}}" {{#unless canLower}}disabled{{/unless}}><i class="fas fa-minus" inert></i></button>
+              {{/unless}}
+              <output aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Classes.Levels" class=name}}">{{levels}}</output>
+              {{#unless first}}
+              <button type="button" class="unbutton control-button" name="class-{{index}}-plus" data-action="adjust" data-index="{{index}}" data-by="1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Classes.Raise" class=name}}" {{#unless canRaise}}disabled{{/unless}}><i class="fas fa-plus" inert></i></button>
+              {{/unless}}
+            </div>
+            <div class="improved-chargen-class-controls">
+              <button type="button" class="unbutton control-button" name="class-{{index}}-change" data-action="choose" data-index="{{index}}" data-tooltip aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Classes.Change" class=name}}"><i class="fa-solid fa-arrows-rotate" inert></i></button>
+              {{#unless first}}
+              <button type="button" class="unbutton control-button" name="class-{{index}}-remove" data-action="remove" data-index="{{index}}" data-tooltip aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Classes.Remove" class=name}}"><i class="fa-solid fa-trash" inert></i></button>
+              {{/unless}}
+            </div>
+            {{#if note}}<p class="{{#if unmet}}unmet{{/if}}">{{note}}</p>{{/if}}
+          </li>
+          {{/each}}
+        </ol>
+        <button type="button" class="improved-chargen-add-class" name="add-class" data-action="choose" data-index="{{next}}" {{#unless canTake}}disabled{{/unless}}><i class="fa-solid fa-plus" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Classes.Add"}}</button>
+        {{#if several}}<p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Classes.Rest"}}</p>{{/if}}
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    <button type="submit" {{#unless canFinish}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+  </nav>
+</div>
