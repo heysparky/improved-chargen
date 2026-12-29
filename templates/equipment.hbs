@@ -52,6 +52,10 @@
             </div>
             {{/each}}
             {{/if}}
+            {{#if unlisted}}
+            <div class="improved-chargen-broken" role="alert"><p>{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Unlisted" name=name}}</p></div>
+            <button type="button" data-action="viewOrigin"><i class="fa-solid fa-book-open" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Equipment.Read" name=name}}</button>
+            {{/if}}
             {{#if missing}}<p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Missing"}}</p>{{/if}}
           </section>
           {{/each}}

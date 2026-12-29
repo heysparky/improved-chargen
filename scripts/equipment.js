@@ -23,7 +23,7 @@ const withCount = (name, count) => (count > 1 ? `${count} × ${name}` : name);
 const coinText = (amount, key) => `${amount} ${CONFIG.DND5E.currencies[key].abbreviation}`;
 
 /**
- * What the character can choose. Null if neither their class nor their background gives anything.
+ * What the character can choose. Null if they have neither a class nor a background.
  * @param {Actor} actor
  * @returns {Promise<object[]|null>}  A section each for the class and the background.
  */
@@ -44,6 +44,7 @@ async function readSection(actor, item, type) {
   const section = {
     type,
     key: item._stats.compendiumSource ?? item.identifier,
+    item,
     name: item.name,
     img: item.img,
     options: [],
@@ -65,7 +66,9 @@ async function readSection(actor, item, type) {
     const roll = new Roll(String(wealth), actor.getRollData());
     section.options.push({ id: GOLD, formula: roll.formula, amount: roll.isDeterministic ? roll.evaluateSync().total : null });
   }
-  return section.options.length || section.missing ? section : null;
+  // Never leave one out in silence: the window says that this one doesn't list its equipment.
+  section.unlisted = !section.options.length && !section.missing;
+  return section;
 }
 
 /** One entry with everything in it. Null if the character can't have it. */
@@ -208,8 +211,25 @@ export async function addEquipment(wizard, source, actor, sections) {
     }
   }
 
-  const worn = new Set();
-  for (const { item, count } of items.values()) {
+  await addItems(source, actor, [...items.values()]);
+}
+
+/**
+ * Add compendium items to the character, with what is inside them.
+ * @param {object} source   The character's data. This changes it.
+ * @param {Actor} actor     The character, to know what they are proficient with.
+ * @param {object[]} items  Each item and how many of it.
+ */
+export async function addItems(source, actor, items) {
+  const worn = new Set(source.items.filter((data) => data.system.equipped).map(getPlace));
+  for (const { item, count } of items) {
+    const stack = item.type !== "container" && source.items.find((data) => (
+      data._stats?.compendiumSource === item.uuid && !data.system.container
+    ));
+    if (stack) {
+      stack.system.quantity += count;
+      continue;
+    }
     // A pack has its own contents, so two packs can't be one item with a quantity of 2.
     const contents = await item.system.contents;
     const copies = contents?.size ? count : 1;
@@ -222,12 +242,18 @@ export async function addEquipment(wizard, source, actor, sections) {
   }
 }
 
+/** Is this item worn as armor or as a shield, or neither? */
+function getPlace({ type, system }) {
+  const kind = system.type?.value;
+  if (type !== "equipment") return null;
+  if (kind === "shield") return "shield";
+  return ["light", "medium", "heavy"].includes(kind) ? "armor" : null;
+}
+
 /** Put on the first suit of armor and the first shield that the character can use. */
 function shouldWear(actor, item, worn) {
-  const kind = item.system.type?.value;
-  if (item.type !== "equipment" || !["light", "medium", "heavy", "shield"].includes(kind)) return false;
-  const place = kind === "shield" ? "shield" : "armor";
-  if (worn.has(place) || !isProficient(actor, item)) return false;
+  const place = getPlace(item);
+  if (!place || worn.has(place) || !isProficient(actor, item)) return false;
   worn.add(place);
   return true;
 }
@@ -262,7 +288,8 @@ export class EquipmentWindow extends WizardWindow {
 
   static DEFAULT_OPTIONS = {
     id: `${ID}-equipment`,
-    position: { width: 560 }
+    position: { width: 560 },
+    actions: { viewOrigin: EquipmentWindow.#onViewOrigin }
   };
 
   static PARTS = {
@@ -322,6 +349,7 @@ export class EquipmentWindow extends WizardWindow {
         name: section.name,
         img: section.img,
         missing: section.missing,
+        unlisted: section.unlisted,
         replaced: this.#isReplaced(section),
         options: this.#prepareOptions(section)
       }))
@@ -366,6 +394,13 @@ export class EquipmentWindow extends WizardWindow {
       const isMixed = others.length && proficient.length;
       return { key, label, open: !value, choices: isMixed ? null : list, proficient: isMixed && proficient, others: isMixed && others };
     });
+  }
+
+  /** Read the class or background itself, which may describe its equipment in words. */
+  static async #onViewOrigin(event, button) {
+    const section = this.#sections[button.closest("[data-section]").dataset.section];
+    const item = await fromUuid(section.key) ?? section.item;
+    await item.sheet.render({ force: true });
   }
 
   _onChangeForm(formConfig, event) {

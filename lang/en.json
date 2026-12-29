@@ -3,7 +3,7 @@
     "Setting": {
       "Name": "Character creation",
       "Label": "Character Creation Options",
-      "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, and whether they can customize backgrounds."
+      "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, whether they can customize backgrounds, and what equipment they can buy."
     },
     "Wizard": {
       "Title": "Create Character",
@@ -85,6 +85,7 @@
         "Feat": "{name} no longer fits, so choose something else here. {problems}",
         "Spells": "Your character can't have these spells any more, so they were removed: {names}.",
         "Equipment": "Your character can't have this equipment any more, so choose again: {names}.",
+        "Purchases": "These are no longer for sale, so they were taken off your purchases: {names}.",
         "Unknown": "Your earlier choice here could not be brought back, so choose again."
       },
       "Customize": {
@@ -117,7 +118,32 @@
         "Rolled": "{coins}, rolled when you click Next",
         "Replaced": "The gold from your class replaces this equipment too.",
         "Missing": "Some of this equipment wasn't found, so you can add it on your character sheet.",
-        "ChatFlavor": "Starting gold: {class}"
+        "ChatFlavor": "Starting gold: {class}",
+        "Unlisted": "{name} doesn't list its equipment in a way this step can use, so nothing from it will be added. Read what it gives, then add that on your character sheet.",
+        "Read": "Read {name}"
+      },
+      "Shop": {
+        "Subtitle": "Buy Equipment",
+        "Hint": "Spend your gold if you like. Whatever you don't spend stays with you.",
+        "Search": "Search for an item",
+        "Left": "Left to spend:",
+        "All": "All",
+        "Bought": "Buying ({count})",
+        "Nothing": "Nothing to show here.",
+        "Over": "This costs more than you have now, so take something off before you go on.",
+        "NotFound": "Nothing was found for the shop, so that step was left out.",
+        "UnderOne": "under 1 cp",
+        "Less": "One less: {item}",
+        "More": "One more: {item}",
+        "HowMany": "How many: {item}",
+        "Kind": {
+          "Weapons": "Weapons",
+          "Armor": "Armor",
+          "Gear": "Gear",
+          "Tools": "Tools",
+          "Containers": "Packs",
+          "Poisons": "Poisons"
+        }
       },
       "Image": {
         "Subtitle": "Image • Step 7 of 7",
@@ -184,6 +210,18 @@
       "Background": "Background",
       "Customize": "Let players customize",
       "CustomizeHint": "Shows the switch that puts a background's increases on any ability.",
+      "Shop": {
+        "Title": "Shop",
+        "Enabled": "Let players buy equipment",
+        "EnabledHint": "After they choose their starting equipment, they can spend the gold they have.",
+        "Offer": "Offer these:",
+        "Magic": "Magic items",
+        "MaxPrice": "Highest price, in gold",
+        "NoLimit": "No limit",
+        "From": "Take items from",
+        "AllSources": "All Compendium Browser sources",
+        "FromHint": "To sell only what you pick, put it in a compendium of your own that players can see, and choose it here. Items without a price are never offered."
+      },
       "NoMethod": "Allow at least one ability score method.",
       "Preview": "Preview as a player",
       "Save": "Save"

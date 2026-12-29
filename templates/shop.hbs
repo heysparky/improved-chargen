@@ -1,0 +1,46 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        {{#if lost}}<div class="improved-chargen-broken" role="alert"><p>{{lost}}</p></div>{{/if}}
+        {{#if isOver}}<div class="improved-chargen-broken" role="alert"><p>{{localize "IMPROVED_CHARGEN.Wizard.Shop.Over"}}</p></div>{{/if}}
+        <p>{{localize "IMPROVED_CHARGEN.Wizard.Shop.Hint"}}</p>
+        <div class="improved-chargen-shop-bar">
+          <input type="search" name="search" value="{{search}}" autocomplete="off" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Shop.Search"}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Shop.Search"}}">
+          <span aria-live="polite">{{localize "IMPROVED_CHARGEN.Wizard.Shop.Left"}} <strong>{{left}}</strong></span>
+        </div>
+        <div class="improved-chargen-shop-kinds">
+          {{#each filters}}<button type="button" data-action="showKind" data-kind="{{id}}">{{label}}</button>{{/each}}
+        </div>
+        <div class="improved-chargen-goods">
+          <p class="improved-chargen-no-goods" hidden>{{localize "IMPROVED_CHARGEN.Wizard.Shop.Nothing"}}</p>
+          {{#each sections}}
+          <div class="items-section card" data-kind-section="{{kind}}">
+            <div class="items-header header"><h4 class="item-name">{{localize label}}</h4></div>
+            <ul class="item-list unlist">
+              {{#each items}}
+              <li class="item flexrow{{#if count}} bought{{/if}}" data-uuid="{{uuid}}" data-name="{{name}}">
+                <div class="item-name flexrow" data-action="viewItem" data-tooltip-html="{{tooltip}}" data-tooltip-class="dnd5e2 dnd5e-tooltip item-tooltip document-tooltip" data-tooltip-direction="RIGHT">
+                  <img class="gold-icon" src="{{img}}" alt="" loading="lazy">
+                  <div class="name-stacked"><div class="title">{{name}}</div></div>
+                </div>
+                <span class="improved-chargen-price">{{price}}</span>
+                <div class="improved-chargen-count">
+                  <button type="button" class="unbutton control-button" name="{{uuid}}-minus" data-action="adjust" data-by="-1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Shop.Less" item=name}}" {{#unless count}}disabled{{/unless}}><i class="fas fa-minus" inert></i></button>
+                  <input type="number" name="{{uuid}}-count" value="{{count}}" min="0" step="1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Shop.HowMany" item=name}}">
+                  <button type="button" class="unbutton control-button" name="{{uuid}}-plus" data-action="adjust" data-by="1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Shop.More" item=name}}" {{#if isFull}}disabled{{/if}}><i class="fas fa-plus" inert></i></button>
+                </div>
+              </li>
+              {{/each}}
+            </ul>
+          </div>
+          {{/each}}
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    <button type="submit" {{#if isOver}}disabled{{/if}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+  </nav>
+</div>

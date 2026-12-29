@@ -1,4 +1,4 @@
-import { ID, DICE, MAX_LEVEL, METHODS } from "./constants.js";
+import { ID, DICE, MAX_LEVEL, METHODS, SHOP_KINDS } from "./constants.js";
 import { REROLL_LIMITS, chancePoor } from "./rerolls.js";
 import { startWizard } from "./wizard.js";
 
@@ -23,7 +23,18 @@ export class WizardOptions extends foundry.abstract.DataModel {
           best: new f.NumberField({ required: true, integer: true, min: 3, max: 18, initial: best })
         })
       ]))),
-      customize: new f.BooleanField()
+      customize: new f.BooleanField(),
+      shop: new f.SchemaField({
+        enabled: new f.BooleanField({ initial: true }),
+        kinds: new f.SchemaField(Object.fromEntries(Object.entries(SHOP_KINDS).map(([kind, { initial }]) => [
+          kind, new f.BooleanField({ initial })
+        ]))),
+        magic: new f.BooleanField(),
+        // In gold. Null is no limit.
+        maxPrice: new f.NumberField({ required: true, nullable: true, min: 0, initial: null }),
+        // One compendium's id. Blank is all of the Compendium Browser's sources.
+        pack: new f.StringField({ required: true, blank: true, initial: "" })
+      })
     };
   }
 }
@@ -53,7 +64,16 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
       })),
       multiclass: saved.multiclass,
       downTheLine: saved.downTheLine,
-      customize: saved.customize
+      customize: saved.customize,
+      shop: {
+        ...saved.shop,
+        kinds: Object.entries(SHOP_KINDS).map(([kind, { label }]) => ({ name: `shop.kinds.${kind}`, label, checked: saved.shop.kinds[kind] })),
+        packs: game.packs.filter(({ documentName }) => documentName === "Item").map(({ collection, title, metadata }) => ({
+          id: collection,
+          title: `${title} (${metadata.packageName})`,
+          selected: collection === saved.shop.pack
+        })).sort((a, b) => a.title.localeCompare(b.title, game.i18n.lang))
+      }
     };
   }
 

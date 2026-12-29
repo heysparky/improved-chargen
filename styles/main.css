@@ -418,6 +418,89 @@
   border-color: var(--dnd5e-color-gold);
 }
 
+/* The shop. The search and the money stay in view while the goods scroll. */
+.improved-chargen-wizard .improved-chargen-shop-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.improved-chargen-wizard .improved-chargen-shop-bar input {
+  flex: 1;
+  height: 2rem;
+}
+
+.improved-chargen-wizard .improved-chargen-shop-bar strong {
+  color: var(--dnd5e-color-gold);
+  font-size: var(--font-size-18);
+}
+
+.improved-chargen-wizard .improved-chargen-shop-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.improved-chargen-wizard .improved-chargen-shop-kinds button {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 0 0.4rem;
+  font-size: var(--font-size-12);
+}
+
+.improved-chargen-wizard .improved-chargen-shop-kinds button[aria-current="true"] {
+  border-color: var(--dnd5e-color-gold);
+  box-shadow: inset 0 0 0 1px var(--dnd5e-color-gold), 0 0 6px var(--dnd5e-color-gold);
+}
+
+/* A fixed height, so the window doesn't jump as the list is filtered. */
+.improved-chargen-wizard .improved-chargen-goods {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 45vh;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.improved-chargen-wizard .improved-chargen-goods [hidden] {
+  display: none;
+}
+
+.improved-chargen-wizard .improved-chargen-goods .item {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.improved-chargen-wizard .improved-chargen-goods .bought {
+  background: color-mix(in srgb, var(--dnd5e-color-gold) 15%, transparent);
+}
+
+.improved-chargen-wizard .improved-chargen-price {
+  flex: 0 0 6rem;
+  padding-inline-end: 0.75rem;
+  text-align: end;
+}
+
+.improved-chargen-wizard .improved-chargen-count {
+  display: grid;
+  flex: 0 0 7.5rem;
+  grid-template-columns: 1.75rem 1fr 1.75rem;
+  align-items: center;
+  justify-items: center;
+}
+
+.improved-chargen-wizard .improved-chargen-count input {
+  width: 100%;
+  height: 1.75rem;
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-count button:disabled {
+  opacity: 0.35;
+}
+
 /* The image step. The box is square, like the picture most sheets and tokens want. */
 .improved-chargen-wizard .improved-chargen-image {
   display: flex;
@@ -646,6 +729,35 @@
 .improved-chargen-wizard-options .improved-chargen-choice small {
   display: block;
   color: var(--color-text-secondary);
+}
+
+/* What the shop offers, while there is one. */
+.improved-chargen-wizard-options .improved-chargen-shop-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-inline-start: 1.5rem;
+}
+
+.improved-chargen-wizard-options fieldset:not(:has([name="shop.enabled"]:checked)) .improved-chargen-shop-details {
+  display: none;
+}
+
+.improved-chargen-wizard-options .improved-chargen-shop-details p {
+  margin: 0;
+}
+
+.improved-chargen-wizard-options .improved-chargen-shop-kind-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+
+.improved-chargen-wizard-options .improved-chargen-shop-field {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 /* The Create Character button in the Actors tab and on a blank character sheet. */
