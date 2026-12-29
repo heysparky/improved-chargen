@@ -1,3 +1,10 @@
+/* Every row of buttons in the wizard. The system's lists leave no space between theirs, and its other windows little. */
+.improved-chargen-wizard.dnd5e2.advancement.manager.application nav,
+.dnd5e2.advancement.manager.application nav.improved-chargen-buttons.flexrow,
+.dnd5e2.compendium-browser .footer .improved-chargen-buttons {
+  gap: 0.75rem;
+}
+
 .improved-chargen-wizard .form-group > label {
   flex: 1;
 }

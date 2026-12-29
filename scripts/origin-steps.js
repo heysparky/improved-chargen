@@ -1,5 +1,5 @@
 import { ID, ABILITIES } from "./constants.js";
-import { BACK, addBackButton } from "./back-button.js";
+import { BACK, addBackButton, spaceButtons } from "./back-button.js";
 import { ChoiceKeeper, originalLocks, takeChoices } from "./kept-choices.js";
 
 /**
@@ -145,6 +145,7 @@ function runAdvancement(manager, onOpen, uuid, kept) {
     let firstPage = null;
     manager.addEventListener("render", () => {
       firstPage ??= manager.step;
+      spaceButtons(manager.element.querySelector("nav"));
       if (manager.step === firstPage) leadBack(manager);
       showLost(manager, keeper.lost(manager.step?.flow));
     });
