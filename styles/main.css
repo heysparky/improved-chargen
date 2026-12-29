@@ -191,11 +191,6 @@
   box-shadow: inset 0 0 0 1px var(--dnd5e-color-gold), 0 0 6px var(--dnd5e-color-gold);
 }
 
-/* Hidden rather than removed, so the window keeps its height. */
-.improved-chargen-wizard .improved-chargen-spells-done {
-  visibility: hidden;
-}
-
 .improved-chargen-wizard .improved-chargen-spells {
   display: flex;
   flex-direction: column;
@@ -455,6 +450,17 @@
 button.improved-chargen-create {
   width: 100%;
   min-height: 2.5rem;
+}
+
+/* The Change Spells button on a character sheet's Spells tab. */
+.improved-chargen-change-spells {
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.improved-chargen-change-spells button {
+  flex: 1;
 }
 
 p.improved-chargen-create {
