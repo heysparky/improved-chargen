@@ -54,7 +54,7 @@
             {{#unless pool}}{{#if rollHint}}<p class="cap">{{rollHint}}</p>{{/if}}{{/unless}}
           </label>
           {{#each abilities}}
-          <li data-score="{{key}}">
+          <li data-score="{{key}}" {{#if broken}}class="improved-chargen-too-low"{{/if}}>
             <label for="improved-chargen-score-{{key}}">{{label}}</label>
             {{#if values}}
             <select id="improved-chargen-score-{{key}}" data-ability="{{key}}">
@@ -83,6 +83,9 @@
           </li>
           {{/each}}
         </ul>
+        {{#if broken}}
+        <div class="improved-chargen-broken" role="alert">{{#each broken}}<p>{{this}}</p>{{/each}}</div>
+        {{/if}}
         {{#if whyPoor}}
         <p class="improved-chargen-poor">{{whyPoor}}</p>
         <button type="button" name="start-over" data-action="startOver"><i class="fa-solid fa-rotate-left" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Scores.StartOver"}}</button>

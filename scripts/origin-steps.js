@@ -1,4 +1,6 @@
 import { ID, ABILITIES } from "./constants.js";
+import { BACK, addBackButton } from "./back-button.js";
+import { ChoiceKeeper, originalLocks, takeChoices } from "./kept-choices.js";
 
 /**
  * Species, background and class. These steps are the D&D system's own windows:
@@ -11,19 +13,55 @@ import { ID, ABILITIES } from "./constants.js";
 const DETAILS = { race: "race", background: "background", class: "originalClass" };
 
 /**
- * Let the user pick one species, background or class. Null if they close the list.
- * @param {string[]} [taken]  Identifiers to leave out, such as the classes the character already has.
+ * Let the user pick one species, background or class. BACK if they go back, or null if they close the list.
+ * @param {object} [options]
+ * @param {string[]} [options.taken]  Identifiers to leave out, such as the classes the character already has.
+ * @param {string} [options.chosen]   The one they chose before, which starts out selected.
  */
-export function chooseOrigin(type, hint, onOpen, taken = []) {
+export async function chooseOrigin(type, hint, onOpen, { taken = [], chosen = null } = {}) {
+  const before = chosen && await fromUuid(chosen);
+  if (before) hint += ` ${game.i18n.format("IMPROVED_CHARGEN.Wizard.Choose.Kept", { name: before.name })}`;
   const filters = { locked: { types: new Set([type]) } };
   if (taken.length) filters.locked.arbitrary = [{ o: "NOT", v: { k: "system.identifier", o: "in", v: new Set(taken) } }];
   if (type === "class") filters.initial = { additional: { properties: { sidekick: -1 } } };
   return new Promise((resolve, reject) => {
     const browser = new dnd5e.applications.CompendiumBrowser({ filters, hint, selection: { min: 1, max: 1 } });
     onOpen(browser);
-    browser.addEventListener("close", () => resolve(browser.selected?.first() ?? null), { once: true });
+    if (before) browser.selected.add(chosen);
+    // Something can be selected when the user leaves another way, so only the Select button counts.
+    let result = null;
+    const hook = Hooks.on("dnd5e.compendiumBrowserSelection", (submitted, selected) => {
+      if (submitted === browser) result = selected.first();
+    });
+    browser.addEventListener("render", () => {
+      const select = browser.element.querySelector('.footer [type="submit"]');
+      addBackButton(select?.parentElement, select, () => {
+        result = BACK;
+        browser.close();
+      });
+    });
+    browser.addEventListener("render", () => selectOnlyOne(browser), { once: true });
+    browser.addEventListener("close", () => {
+      Hooks.off("dnd5e.compendiumBrowserSelection", hook);
+      resolve(result);
+    }, { once: true });
     browser.render({ force: true }).catch(reject);
   });
+}
+
+/** Let a new pick replace the one before. The list would otherwise ask the user to take that one off first. */
+function selectOnlyOne({ element, selected }) {
+  // Before the list's own listener, which adds the new pick.
+  element.addEventListener("change", ({ target }) => {
+    if (target.name !== "selected" || !target.checked) return;
+    for (const uuid of [...selected]) {
+      selected.delete(uuid);
+      const box = element.querySelector(`[name="selected"][value="${CSS.escape(uuid)}"]`);
+      if (!box) continue;
+      box.checked = false;
+      box.closest(".item").classList.remove("selected");
+    }
+  }, { capture: true });
 }
 
 /**
@@ -32,9 +70,10 @@ export function chooseOrigin(type, hint, onOpen, taken = []) {
  * @param {object} [options]
  * @param {number} [options.levels]          How many levels of a class to add.
  * @param {boolean} [options.onlyChoices]    Show only the steps with something to choose?
- * @returns {Promise<object|null>}  The character's new data, or null if the user stopped.
+ * @param {Map} [options.kept]               The choices made with each item before, by its UUID. This adds to it.
+ * @returns {Promise<object|null>}  The character's new data, or null if the user went back or stopped.
  */
-export async function addOrigin(source, uuid, onOpen, { levels = 1, onlyChoices = false } = {}) {
+export async function addOrigin(source, uuid, onOpen, { levels = 1, onlyChoices = false, kept = new Map() } = {}) {
   const actor = new Actor.implementation(source);
   const item = game.items.fromCompendium(await fromUuid(uuid), { keepId: true });
   if (item.type === "class") item.system.levels = levels;
@@ -43,7 +82,7 @@ export async function addOrigin(source, uuid, onOpen, { levels = 1, onlyChoices 
     ? null
     : dnd5e.applications.advancement.AdvancementManager.forNewItem(actor, item, options);
   const result = manager?.steps.length
-    ? await runAdvancement(manager, onOpen)
+    ? await runAdvancement(manager, onOpen, uuid, kept)
     : { ...source, items: [...source.items, { ...item, _id: foundry.utils.randomID() }] };
   if (!result) return null;
 
@@ -72,20 +111,42 @@ function finishClass(result, classId) {
 }
 
 /** Run the system's advancement window, and take its result instead of letting it save. */
-function runAdvancement(manager, onOpen) {
+function runAdvancement(manager, onOpen, uuid, kept) {
   return new Promise((resolve, reject) => {
     let result = null;
-    const stopListening = () => Hooks.off("dnd5e.preAdvancementManagerComplete", hook);
-    const finish = () => {
+    const choices = [...kept.get(uuid) ?? []];
+    const keeper = new ChoiceKeeper(choices);
+    const stopListening = () => {
+      Hooks.off("dnd5e.preAdvancementManagerComplete", hook);
+      Hooks.off("dnd5e.preAdvancementManagerRender", renderHook);
+    };
+    const finish = async () => {
       stopListening();
+      try {
+        // Pages that weren't reached this time keep the choices from before.
+        kept.set(uuid, [...await takeChoices(manager), ...choices]);
+      } catch (error) {
+        // The character is fine without them. Going back would only start this window afresh.
+        console.error(`${ID} |`, error);
+        kept.delete(uuid);
+      }
       resolve(result);
     };
+    const renderHook = Hooks.on("dnd5e.preAdvancementManagerRender", (rendering) => {
+      if (rendering === manager && manager.step?.flow) keeper.prepare(manager.step.flow);
+    });
     const hook = Hooks.on("dnd5e.preAdvancementManagerComplete", (completed, updates, toCreate, toUpdate) => {
       if (completed !== manager) return;
       result = { ...updates, items: [...toUpdate, ...toCreate] };
       // With nothing to choose, the window never opens and so never closes.
       if (!manager.rendered) finish();
       return false;
+    });
+    let firstPage = null;
+    manager.addEventListener("render", () => {
+      firstPage ??= manager.step;
+      if (manager.step === firstPage) leadBack(manager);
+      showLost(manager, keeper.lost(manager.step?.flow));
     });
     manager.addEventListener("close", finish, { once: true });
     onOpen(manager);
@@ -96,7 +157,24 @@ function runAdvancement(manager, onOpen) {
   });
 }
 
-const originalLocks = new WeakMap();
+/** On the first page the user sees, put our Back button where later pages have the system's Previous. */
+function leadBack(manager) {
+  const nav = manager.element.querySelector("nav");
+  // Pages the system filled in by itself come before this one, with nothing to choose.
+  nav.querySelectorAll('[data-action="previous"], [data-action="restart"]').forEach((button) => button.remove());
+  addBackButton(nav, nav.firstElementChild, () => manager.close({ skipConfirmation: true }));
+}
+
+/** Above the page, list the earlier choices that no longer fit. */
+function showLost(manager, lost) {
+  const step = manager.element.querySelector(".step");
+  if (!lost.length || !step) return;
+  const list = document.createElement("div");
+  list.className = `${ID}-broken`;
+  list.setAttribute("role", "alert");
+  list.append(...lost.map((text) => Object.assign(document.createElement("p"), { textContent: text })));
+  step.before(list);
+}
 
 /**
  * Gray out the abilities a background can't raise and, if the GM allows it, add

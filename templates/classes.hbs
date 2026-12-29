@@ -3,10 +3,11 @@
     <div class="advancement flow">
       <div class="standard-form">
         {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        {{#if shared}}<div class="improved-chargen-broken" role="alert"><p>{{localize "IMPROVED_CHARGEN.Wizard.Lost.Levels"}}</p></div>{{/if}}
         <p>{{hint}}</p>
         <ol class="improved-chargen-classes unlist">
           {{#each classes}}
-          <li>
+          <li {{#if unmet}}class="unmet"{{/if}}>
             <img class="gold-icon" src="{{img}}" alt="">
             <div class="improved-chargen-class-name">
               <strong>{{name}}</strong>
@@ -27,7 +28,7 @@
               <button type="button" class="unbutton control-button" name="class-{{index}}-remove" data-action="remove" data-index="{{index}}" data-tooltip aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Classes.Remove" class=name}}"><i class="fa-solid fa-trash" inert></i></button>
               {{/unless}}
             </div>
-            {{#if note}}<p class="{{#if unmet}}unmet{{/if}}">{{note}}</p>{{/if}}
+            {{#if note}}<p>{{note}}</p>{{/if}}
           </li>
           {{/each}}
         </ol>

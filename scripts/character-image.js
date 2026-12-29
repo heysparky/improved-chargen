@@ -41,6 +41,11 @@ export class ImageWindow extends WizardWindow {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Image.Subtitle");
   }
 
+  /** The editor has its own way out. */
+  get canGoBack() {
+    return !this.#editor;
+  }
+
   async _prepareContext() {
     const { image, crop, nameLater, preview } = this.#wizard;
     return {

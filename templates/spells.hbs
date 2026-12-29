@@ -2,6 +2,7 @@
   <div class="step">
     <div class="advancement flow standard-form">
       {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+      {{#if lost}}<div class="improved-chargen-broken" role="alert"><p>{{lost}}</p></div>{{/if}}
       <p>{{hint}}{{#if hasBook}} {{localize "IMPROVED_CHARGEN.Wizard.Spells.BookHint"}}{{/if}}</p>
       <div class="improved-chargen-spell-counts" aria-live="polite">
         {{#each counts}}
