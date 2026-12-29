@@ -56,11 +56,7 @@
     {{#unless image}}
     <button type="button" name="skip" data-action="skip"><i class="fa-solid fa-forward" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Image.Skip"}}</button>
     {{/unless}}
-    {{#if nameLater}}
     <button type="submit" {{#unless image}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
-    {{else}}
-    <button type="submit" {{#unless image}}disabled{{/unless}}><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
-    {{/if}}
     {{/if}}
   </nav>
 </div>

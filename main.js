@@ -5,7 +5,7 @@ import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js"
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
 import { saveWaitingImage } from "./scripts/image-files.js";
 import { isRollChange } from "./scripts/rerolls.js";
-import { colorSheet, recolorSheets, registerSheetColor } from "./scripts/sheet-color.js";
+import { colorSheet, recolorSheets, registerSheetColor, toggleCustomSetting } from "./scripts/sheet-color.js";
 
 Hooks.once("init", () => {
   // Now, not when first used: after an update, an open page must not mix old scripts with new templates.
@@ -60,5 +60,6 @@ Hooks.on("renderActorDirectory", (directory, element) => addActorsTabButton(elem
 Hooks.on("renderCharacterActorSheet", addSheetButton);
 Hooks.on("renderCharacterActorSheet", addSpellsButton);
 Hooks.on("renderCharacterActorSheet", colorSheet);
+Hooks.on("renderSettingsConfig", toggleCustomSetting);
 Hooks.on("renderAbilityScoreImprovementFlow", onAbilityScoreFlow);
 Hooks.on("dnd5e.preRollClassHitPoints", onHitPointRoll);

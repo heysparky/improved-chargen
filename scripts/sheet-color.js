@@ -4,6 +4,13 @@ const CLASS = `${ID}-sheet-color`;
 /** The red of the system's art, which a player's own color starts from. */
 const RED = "#c8202a";
 
+/** What a user can choose, in the order they see it. */
+export const COLOR_CHOICES = {
+  system: "IMPROVED_CHARGEN.Setting.SheetColor.System",
+  player: "IMPROVED_CHARGEN.Setting.SheetColor.Player",
+  custom: "IMPROVED_CHARGEN.Setting.SheetColor.Custom"
+};
+
 export function registerSheetColor() {
   game.settings.register(ID, "sheetColor", {
     name: "IMPROVED_CHARGEN.Setting.SheetColor.Name",
@@ -14,11 +21,7 @@ export function registerSheetColor() {
       required: true,
       blank: false,
       initial: "system",
-      choices: {
-        system: "IMPROVED_CHARGEN.Setting.SheetColor.System",
-        player: "IMPROVED_CHARGEN.Setting.SheetColor.Player",
-        custom: "IMPROVED_CHARGEN.Setting.SheetColor.Custom"
-      }
+      choices: COLOR_CHOICES
     }),
     onChange: recolorSheets
   });
@@ -43,7 +46,11 @@ export function recolorSheets() {
 export function colorSheet(sheet) {
   const { element, document: actor } = sheet;
   if (actor.type !== "character" || !element) return;
-  const color = chosenColor(actor);
+  colorElement(element, chosenColor(getSheetColor(), playerOf(actor)));
+}
+
+/** Put a color on a sheet's outer element, or take it off. */
+export function colorElement(element, color) {
   element.classList.toggle(CLASS, !!color);
   if (!color) return;
   const [r, g, b] = color.rgb;
@@ -52,13 +59,36 @@ export function colorSheet(sheet) {
   element.style.setProperty(`--${CLASS}-light`, (0.3 * r + 0.59 * g + 0.11 * b).toFixed(3));
 }
 
-/** The color this user wants on a character's sheet, or null for the system's red. */
-function chosenColor(actor) {
+/** This user's saved choice, and their own color as text. */
+export function getSheetColor() {
   const { Color } = foundry.utils;
-  const choice = game.settings.get(ID, "sheetColor");
-  if (choice === "player") return Color.from(playerOf(actor).color);
-  if (choice === "custom") return Color.from(game.settings.get(ID, "sheetCustomColor"));
+  return {
+    choice: game.settings.get(ID, "sheetColor"),
+    custom: Color.from(game.settings.get(ID, "sheetCustomColor")).css
+  };
+}
+
+export async function saveSheetColor({ choice, custom }) {
+  await game.settings.set(ID, "sheetCustomColor", custom);
+  await game.settings.set(ID, "sheetColor", choice);
+}
+
+/** The color that a choice gives a player's sheet, or null for the system's red. */
+export function chosenColor({ choice, custom }, player) {
+  const { Color } = foundry.utils;
+  if (choice === "player") return Color.from(player.color);
+  if (choice === "custom") return Color.from(custom);
   return null;
+}
+
+/** In Configure Settings, show the box for the user's own color only while that is the choice. */
+export function toggleCustomSetting(app, element) {
+  const choice = element.querySelector(`[name="${ID}.sheetColor"]`);
+  const row = element.querySelector(`[name="${ID}.sheetCustomColor"]`)?.closest(".form-group");
+  if (!choice || !row) return;
+  const toggle = () => row.classList.toggle(`${ID}-unused`, choice.value !== "custom");
+  choice.addEventListener("change", toggle);
+  toggle();
 }
 
 /** Whose character this is, or the user looking at it if it is nobody's in particular. */

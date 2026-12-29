@@ -47,9 +47,9 @@ export class ImageWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { image, crop, nameLater, preview } = this.#wizard;
+    const { image, crop, preview } = this.#wizard;
     return {
-      image, nameLater, preview,
+      image, preview,
       editing: !!this.#editor,
       canAdjust: !!crop,
       maxZoom: this.#editor?.maxZoom,

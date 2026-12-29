@@ -8,14 +8,16 @@ import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { EquipmentWindow, addEquipment, getEquipmentChoices } from "./equipment.js";
 import { ShopWindow, addPurchases, getOffers } from "./shop.js";
 import { ImageWindow } from "./character-image.js";
+import { ColorWindow } from "./color-step.js";
 import { deliverCharacter } from "./new-character.js";
 import { deliverImage } from "./image-files.js";
 import { forgetRolls, restoreRolls } from "./rerolls.js";
+import { getSheetColor, saveSheetColor } from "./sheet-color.js";
 
 /**
  * The character creation wizard: name, ability scores, species, background,
- * classes, spells, equipment, a shop and an image, then the name again if the player left it for
- * later. The character is plain data in memory until the last step, so stopping
+ * classes, spells, equipment, a shop, an image and the color of the sheet's art, then the name again
+ * if the player left it for later. The character is plain data in memory until the last step, so stopping
  * leaves nothing behind but the ability score rolls.
  */
 
@@ -77,6 +79,8 @@ export async function startWizard({ actor = null, preview = false, options = nul
     image: null,
     // The original and the chosen part, if that image came from the editor.
     crop: null,
+    // The color of the sheet's art, which is a setting of this user's and not part of the character.
+    color: getSheetColor(),
     app: null,
     get options() {
       return options ?? game.settings.get(ID, "wizard");
@@ -88,7 +92,10 @@ export async function startWizard({ actor = null, preview = false, options = nul
     if (source) {
       await save(wizard, source);
       // The next character gets rolls of its own.
-      if (!preview) await forgetRolls();
+      if (!preview) {
+        await forgetRolls();
+        await saveSheetColor(wizard.color);
+      }
     }
   } catch (error) {
     console.error(`${ID} |`, error);
@@ -131,6 +138,7 @@ const STEPS = [
   equipmentStep,
   shopStep,
   imageStep,
+  colorStep,
   (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED)
 ];
 
@@ -328,6 +336,12 @@ async function shopStep(wizard, source) {
 
 async function imageStep(wizard, source) {
   const app = wizard.app = new ImageWindow(wizard);
+  const answer = await app.prompt();
+  return answer === true ? source : answer;
+}
+
+async function colorStep(wizard, source) {
+  const app = wizard.app = new ColorWindow(wizard, source);
   const answer = await app.prompt();
   return answer === true ? source : answer;
 }

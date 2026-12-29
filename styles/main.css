@@ -813,3 +813,56 @@ p.improved-chargen-create {
     }
   }
 }
+
+/* What the current choice doesn't use, here and in Configure Settings. */
+.improved-chargen-unused {
+  display: none !important;
+}
+
+/* The color step. */
+.improved-chargen-wizard .improved-chargen-color {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.improved-chargen-wizard .improved-chargen-color p {
+  margin: 0;
+}
+
+.improved-chargen-wizard .improved-chargen-color .improved-chargen-color-question {
+  font-size: var(--font-size-18);
+  text-align: center;
+}
+
+.improved-chargen-wizard .improved-chargen-color-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* The top left corner of a character sheet at two thirds of its size. The sheet itself is cut off here. */
+.improved-chargen-wizard .improved-chargen-color-preview {
+  position: relative;
+  height: 15rem;
+  overflow: hidden;
+  border: 1px solid var(--dnd5e-color-gold);
+  border-radius: 5px;
+}
+
+.improved-chargen-wizard .improved-chargen-color-preview > .application {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 800px;
+  height: 700px;
+  transform: scale(0.67);
+  transform-origin: top left;
+}
+
+/* The real sheet's window has a title bar, which its content slides under. */
+.improved-chargen-color-preview > .dnd5e2.sheet.actor.character .window-content {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
