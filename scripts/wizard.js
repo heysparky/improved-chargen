@@ -6,12 +6,13 @@ import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { ImageWindow } from "./character-image.js";
 import { deliverCharacter } from "./new-character.js";
 import { deliverImage } from "./image-files.js";
+import { forgetRolls, restoreRolls } from "./rerolls.js";
 
 /**
  * The character creation wizard: name, ability scores, species, background,
  * class, spells and an image, then the name again if the player left it for
  * later. The character is plain data in memory until the last step, so stopping
- * leaves nothing behind.
+ * leaves nothing behind but the ability score rolls.
  */
 
 /** The wizard in progress, if any. Only one runs at a time. */
@@ -64,8 +65,13 @@ export async function startWizard({ actor = null, preview = false, options = nul
     }
   };
   try {
+    restoreRolls(wizard);
     const source = await runSteps(wizard, startingData(wizard));
-    if (source) await save(wizard, source);
+    if (source) {
+      await save(wizard, source);
+      // The next character gets rolls of its own.
+      if (!preview) await forgetRolls();
+    }
   } catch (error) {
     console.error(`${ID} |`, error);
     ui.notifications.error("IMPROVED_CHARGEN.Wizard.Failed", { localize: true });

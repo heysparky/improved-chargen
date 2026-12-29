@@ -3,7 +3,7 @@
 A Foundry VTT v14 module that adds a step-by-step character creation wizard to the D&D Fifth Edition system, in the system's own look.
 
 - It asks for the character's name first, and a player who isn't ready can come back to it at the end.
-- Ability scores are next, by standard array, point buy, 4d6 keep the best three, or 3d6. Every roll shows its dice, in the window and in chat. Players roll one score at a time. The GM chooses whether 3d6 goes down the line, each roll staying with its ability, or makes six numbers to place freely. Then come species, background and class, using the system's own windows.
+- Ability scores are next, by standard array, point buy, 4d6 keep the best three, or 3d6. Every roll shows its dice, in the window and in chat. Players roll one score at a time. The GM chooses whether 3d6 goes down the line, each roll staying with its ability, or makes six numbers to place freely. Only a poor set can be rolled again: modifiers that add up to 0 or less or no score above 13 for 4d6, and -3 or less or no score above 11 for 3d6. Then come species, background and class, using the system's own windows.
 - Players start it with **Create Character** in the Actors tab or on a blank character sheet. With [Session Bookends](https://github.com/heysparky/session-bookends), they can also start it from **My character** on its menu.
 - Players don't need permission to create actors. The GM's Foundry creates the finished character for them, or does it when the GM next logs in.
 - Characters can start above level 1. The GM sets the lowest and highest starting level, and the class step then goes through every level: hit points, subclass, ability score increases or feats, and other choices. Each character has one class.

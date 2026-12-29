@@ -45,6 +45,8 @@
         "RollFor": "Roll for {score}",
         "RollHere": "Click the blank dice to roll",
         "RollSix": "Roll six numbers",
+        "PoorBest": "A poor set: no score is above {score}. You can roll again.",
+        "PoorModifiers": "A poor set: the modifiers add up to {sum}. You can roll again.",
         "StartOver": "Clear all six and start over",
         "InChat": "Your rolls are in chat for the whole table",
         "ChatFlavor": "Ability scores: {method}",
