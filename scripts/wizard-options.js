@@ -12,6 +12,7 @@ export class WizardOptions extends foundry.abstract.DataModel {
     const level = () => new f.NumberField({ required: true, nullable: false, integer: true, min: 1, max: MAX_LEVEL, initial: 1 });
     return {
       levels: forEach(["min", "max"], level),
+      multiclass: new f.BooleanField({ initial: true }),
       methods: forEach(Object.keys(METHODS), () => new f.BooleanField({ initial: true })),
       downTheLine: new f.BooleanField({ initial: true }),
       // When a set is poor enough to roll again. Null turns a limit off.
@@ -50,6 +51,7 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
         name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key],
         reroll: saved.rerolls[key] && { method: key, ...saved.rerolls[key], chance: chanceText(key, saved.rerolls[key]) }
       })),
+      multiclass: saved.multiclass,
       downTheLine: saved.downTheLine,
       customize: saved.customize
     };

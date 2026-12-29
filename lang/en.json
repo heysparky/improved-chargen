@@ -3,7 +3,7 @@
     "Setting": {
       "Name": "Character creation",
       "Label": "Character Creation Options",
-      "Hint": "Choose which levels characters can start at, which ability score methods players can use, and whether they can customize backgrounds."
+      "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, and whether they can customize backgrounds."
     },
     "Wizard": {
       "Title": "Create Character",
@@ -56,14 +56,30 @@
       "Choose": {
         "Species": "Step 3 of 6: choose a species.",
         "Background": "Step 4 of 6: choose a background.",
-        "Class": "Step 5 of 6: choose a class."
+        "Class": "Step 5 of 6: choose a class.",
+        "AnotherClass": "Choose another class."
+      },
+      "Classes": {
+        "Subtitle": "Classes • Step 5 of 6",
+        "Hint": "Your character is level {level}. Keep every level in one class, or add another class to share them.",
+        "First": "Starting class",
+        "Add": "Add another class",
+        "Rest": "Your character takes these classes from top to bottom. Levels you don't give to another class stay with the starting class.",
+        "Levels": "{class} levels",
+        "Raise": "Add a level of {class}",
+        "Lower": "Remove a level of {class}",
+        "Change": "Choose a different class instead of {class}",
+        "Remove": "Remove {class}",
+        "Needs": "To multiclass, this needs {needs}.",
+        "NeedsLater": "To multiclass, this needs {needs}. Raise it with an ability score increase from an earlier class.",
+        "NotMet": "Multiclassing with {class} needs {needs}, and the choices you made don't reach that. Choose different increases or classes."
       },
       "Customize": {
         "Label": "Customize",
         "Hint": "Raise any ability score"
       },
       "Spells": {
-        "Subtitle": "Spells",
+        "Subtitle": "Spells • {class}",
         "Hint": "Choose your {class} spells. Click a spell's name to read it.",
         "BookHint": "Your spellbook holds all the spells you choose. Click the sun on the ones you want prepared.",
         "Cantrips": "Cantrips",
@@ -124,6 +140,8 @@
         "Max": "Highest",
         "Hint": "Players choose a level in this range. If both are the same, every new character starts at that level."
       },
+      "Multiclass": "Let players multiclass",
+      "MulticlassHint": "From level 2 on, they can split their levels between classes. They need a score of 13 in the main abilities of each class.",
       "Methods": "Ability score methods",
       "Best3Hint": "Players place the scores freely",
       "Reroll": {

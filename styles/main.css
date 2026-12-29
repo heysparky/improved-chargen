@@ -161,6 +161,82 @@
   text-align: end;
 }
 
+/* The classes step: a row for each class, with its levels in line with the others. */
+.improved-chargen-wizard .improved-chargen-classes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.improved-chargen-wizard .improved-chargen-classes li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 6rem 3.5rem;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--dnd5e-background-card);
+  border: var(--dnd5e-border-gold);
+  border-radius: 5px;
+}
+
+.improved-chargen-wizard .improved-chargen-classes img {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: cover;
+}
+
+.improved-chargen-wizard .improved-chargen-class-name strong {
+  font-size: var(--font-size-18);
+}
+
+.improved-chargen-wizard .improved-chargen-class-name small {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+.improved-chargen-wizard .improved-chargen-class-levels {
+  display: grid;
+  grid-template-columns: 1fr 2rem 1fr;
+  align-items: center;
+  justify-items: center;
+}
+
+.improved-chargen-wizard .improved-chargen-class-levels output {
+  grid-column: 2;
+  font-size: var(--font-size-20);
+  font-weight: bold;
+}
+
+.improved-chargen-wizard .improved-chargen-class-controls {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.improved-chargen-wizard .improved-chargen-classes button:disabled {
+  opacity: 0.35;
+}
+
+.improved-chargen-wizard .improved-chargen-classes p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.improved-chargen-wizard .improved-chargen-classes p.unmet {
+  color: var(--color-level-error);
+}
+
+.improved-chargen-wizard .improved-chargen-add-class {
+  width: 100%;
+}
+
 /* The spells step. The counts stay in view while the list scrolls. */
 .improved-chargen-wizard .improved-chargen-spell-counts {
   display: flex;

@@ -10,9 +10,13 @@ import { ID, ABILITIES } from "./constants.js";
 /** Where the system notes which of the character's items is which. */
 const DETAILS = { race: "race", background: "background", class: "originalClass" };
 
-/** Let the user pick one species, background or class. Null if they close the list. */
-export function chooseOrigin(type, hint, onOpen) {
+/**
+ * Let the user pick one species, background or class. Null if they close the list.
+ * @param {string[]} [taken]  Identifiers to leave out, such as the classes the character already has.
+ */
+export function chooseOrigin(type, hint, onOpen, taken = []) {
   const filters = { locked: { types: new Set([type]) } };
+  if (taken.length) filters.locked.arbitrary = [{ o: "NOT", v: { k: "system.identifier", o: "in", v: new Set(taken) } }];
   if (type === "class") filters.initial = { additional: { properties: { sidekick: -1 } } };
   return new Promise((resolve, reject) => {
     const browser = new dnd5e.applications.CompendiumBrowser({ filters, hint, selection: { min: 1, max: 1 } });
@@ -24,15 +28,17 @@ export function chooseOrigin(type, hint, onOpen) {
 
 /**
  * Add the chosen item to a character that exists only in memory. A class is
- * added at the character's level, with the choices of every level up to it.
+ * added with all of its levels, and the choices of each of them.
+ * @param {object} [options]
+ * @param {number} [options.levels]          How many levels of a class to add.
+ * @param {boolean} [options.onlyChoices]    Show only the steps with something to choose?
  * @returns {Promise<object|null>}  The character's new data, or null if the user stopped.
  */
-export async function addOrigin(source, uuid, onOpen, level) {
+export async function addOrigin(source, uuid, onOpen, { levels = 1, onlyChoices = false } = {}) {
   const actor = new Actor.implementation(source);
   const item = game.items.fromCompendium(await fromUuid(uuid), { keepId: true });
-  if (item.type === "class") item.system.levels = level;
-  // From level 2 on, show only the steps with something to choose, because the rest would be dozens of pages.
-  const options = { automaticApplication: item.type === "class" && level > 1 };
+  if (item.type === "class") item.system.levels = levels;
+  const options = { automaticApplication: onlyChoices };
   const manager = game.settings.get("dnd5e", "disableAdvancements")
     ? null
     : dnd5e.applications.advancement.AdvancementManager.forNewItem(actor, item, options);
@@ -43,12 +49,14 @@ export async function addOrigin(source, uuid, onOpen, level) {
 
   // The system fills these in when it saves an item to a character, which has not happened yet.
   const added = result.items.findLast((data) => data.type === item.type);
-  result.system.details[DETAILS[item.type]] = added._id;
+  // Of several classes, the first stays the original one.
+  const isExtraClass = item.type === "class" && source.items.some((data) => data.type === "class");
+  if (!isExtraClass) result.system.details[DETAILS[item.type]] = added._id;
   if (item.type === "class") finishClass(result, added._id);
   return result;
 }
 
-/** Fill in what follows from the class and level: the spellcasting ability, experience, hit points and spell slots. */
+/** Fill in what follows from the classes and levels so far: the spellcasting ability, experience, hit points and spell slots. */
 function finishClass(result, classId) {
   const actor = new Actor.implementation(result);
   // Some subclasses cast spells when their class doesn't. This covers both.
