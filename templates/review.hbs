@@ -15,7 +15,7 @@
               {{#each open}}
               <li>
                 <span id="improved-chargen-open-{{@index}}">{{text}}</span>
-                {{#if jump}}<button type="button" id="improved-chargen-choose-{{@index}}" data-action="choose" data-index="{{@index}}" aria-labelledby="improved-chargen-choose-{{@index}} improved-chargen-open-{{@index}}">{{localize "IMPROVED_CHARGEN.Wizard.Review.Choose"}}</button>{{/if}}
+                {{#if jump}}<button type="button" id="improved-chargen-fix-{{@index}}" data-action="fix" data-index="{{@index}}" aria-labelledby="improved-chargen-fix-{{@index}} improved-chargen-open-{{@index}}">{{localize "IMPROVED_CHARGEN.Wizard.Review.Fix"}}</button>{{/if}}
               </li>
               {{/each}}
             </ul>

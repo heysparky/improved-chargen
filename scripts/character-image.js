@@ -5,6 +5,11 @@ import {
   IMAGE_TYPES, ImageProblem, MAX_SIZE, MAX_SOURCE_SIZE, copyImage, isAllowed, loadImage, toText
 } from "./image-files.js";
 
+/** The picture the finished character will have on the sheet, which is the system's own until the player adds one. */
+export const getPortrait = ({ image, actor }) => (
+  image ?? actor?.img ?? Actor.implementation.getDefaultArtwork({ type: "character" }).img
+);
+
 /**
  * The image step. The player can skip it. A landscape or large image opens in an
  * editor, to choose which part to keep. The image stays in memory, like the
