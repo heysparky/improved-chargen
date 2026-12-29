@@ -402,6 +402,35 @@
   padding: 0.25rem 0;
 }
 
+/* When a set can be rolled again, for the method above it. */
+.improved-chargen-wizard-options .improved-chargen-reroll {
+  display: grid;
+  grid-template-columns: max-content 4rem;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  margin: 0 0 0.5rem 1.5rem;
+}
+
+.improved-chargen-wizard-options .improved-chargen-reroll label {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.improved-chargen-wizard-options .improved-chargen-reroll :is(span, output) {
+  grid-column: 1 / -1;
+}
+
+.improved-chargen-wizard-options .improved-chargen-reroll output {
+  color: var(--color-text-secondary);
+}
+
+.improved-chargen-wizard-options fieldset:not(:has([name="methods.best3"]:checked)) [data-reroll="best3"],
+.improved-chargen-wizard-options fieldset:not(:has([name="methods.order3"]:checked)) [data-reroll="order3"] {
+  display: none;
+}
+
 /* Belongs to the 3d6 method above it, so it shows only while players can use that. */
 .improved-chargen-wizard-options .improved-chargen-down-the-line {
   margin-inline-start: 1.5rem;

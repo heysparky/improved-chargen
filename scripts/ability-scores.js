@@ -1,4 +1,4 @@
-import { ID, ABILITIES, METHODS } from "./constants.js";
+import { ID, ABILITIES, DICE, METHODS } from "./constants.js";
 import { WizardWindow } from "./wizard-window.js";
 import { forgetRolls, rememberRolls, whyPoor } from "./rerolls.js";
 
@@ -6,7 +6,6 @@ const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 const POINTS = 27;
 const COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 const FORMULAS = { best3: "4d6kh3", order3: "3d6" };
-const DICE = { best3: 4, order3: 3 };
 
 /** Nothing is placed until the player chooses. */
 const unplaced = () => ABILITIES.map(() => null);
@@ -118,7 +117,7 @@ export class AbilityScoresWindow extends WizardWindow {
       blankDice: Array.fromRange(DICE[method] ?? 0),
       rollHint: rolls && rollHint && game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${rollHint}`),
       // Only a poor set can be rolled again.
-      whyPoor: rolls && whyPoor(method, rolls),
+      whyPoor: rolls && whyPoor(rolls, options.rerolls[method]),
       toPlace: toPlace?.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ToPlace", { scores: toPlace.join(", ") }),
       // The six rolls to place. Those an ability has are dimmed.
       pool: order && rolls?.map((roll, index) => ({
@@ -232,9 +231,9 @@ export class AbilityScoresWindow extends WizardWindow {
 
   /** Clear a poor set, to roll it again. */
   static async #onStartOver() {
-    const { scores: state, preview } = this.#wizard;
+    const { scores: state, options, preview } = this.#wizard;
     const { method } = state;
-    if (!whyPoor(method, state[method].rolls)) return;
+    if (!state[method].rolls || !whyPoor(state[method].rolls, options.rerolls[method])) return;
     state[method] = newScoreState()[method];
     await this.render();
     if (!preview) await forgetRolls();

@@ -1,4 +1,5 @@
-import { ID, MAX_LEVEL, METHODS } from "./constants.js";
+import { ID, DICE, MAX_LEVEL, METHODS } from "./constants.js";
+import { REROLL_LIMITS, chancePoor } from "./rerolls.js";
 import { startWizard } from "./wizard.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -13,6 +14,14 @@ export class WizardOptions extends foundry.abstract.DataModel {
       levels: forEach(["min", "max"], level),
       methods: forEach(Object.keys(METHODS), () => new f.BooleanField({ initial: true })),
       downTheLine: new f.BooleanField({ initial: true }),
+      // When a set is poor enough to roll again. Null turns a limit off.
+      rerolls: new f.SchemaField(Object.fromEntries(Object.entries(REROLL_LIMITS).map(([method, { modifiers, best }]) => [
+        method,
+        new f.SchemaField({
+          modifiers: new f.NumberField({ required: true, integer: true, min: -24, max: 24, initial: modifiers }),
+          best: new f.NumberField({ required: true, integer: true, min: 3, max: 18, initial: best })
+        })
+      ]))),
       customize: new f.BooleanField()
     };
   }
@@ -38,15 +47,30 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
     return {
       levels: { min: levelList(saved.levels.min), max: levelList(saved.levels.max) },
       methods: Object.entries(METHODS).map(([key, label]) => ({
-        name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key]
+        name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key],
+        reroll: saved.rerolls[key] && { method: key, ...saved.rerolls[key], chance: chanceText(key, saved.rerolls[key]) }
       })),
       downTheLine: saved.downTheLine,
       customize: saved.customize
     };
   }
 
+  /** Show the new chance while the GM changes a limit. */
+  _onChangeForm(formConfig, event) {
+    super._onChangeForm(formConfig, event);
+    const row = event.target.closest("[data-reroll]");
+    if (!row) return;
+    const { reroll: method } = row.dataset;
+    const limit = (name) => {
+      const { value } = row.querySelector(`[name="rerolls.${method}.${name}"]`);
+      return value === "" ? null : Number(value);
+    };
+    row.querySelector("output").textContent = chanceText(method, { modifiers: limit("modifiers"), best: limit("best") });
+  }
+
   /** The options as they are in the window now, or null after telling the GM what is missing. */
   #read() {
+    if (!this.element.reportValidity()) return null;
     const { object } = new foundry.applications.ux.FormDataExtended(this.element);
     const options = foundry.utils.expandObject(object);
     // Either way round means the same range.
@@ -73,3 +97,10 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
 const METHOD_HINTS = {
   best3: "IMPROVED_CHARGEN.WizardOptions.Best3Hint"
 };
+
+/** What a method's limits mean for players, in words. */
+function chanceText(method, limits) {
+  if (limits.modifiers === null && limits.best === null) return game.i18n.localize("IMPROVED_CHARGEN.WizardOptions.Reroll.Never");
+  const percent = new Intl.NumberFormat(game.i18n.lang, { style: "percent", maximumSignificantDigits: 2 });
+  return game.i18n.format("IMPROVED_CHARGEN.WizardOptions.Reroll.Chance", { chance: percent.format(chancePoor(DICE[method], limits)) });
+}
