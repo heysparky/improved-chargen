@@ -49,6 +49,32 @@
         <span>{{localize "IMPROVED_CHARGEN.WizardOptions.Customize"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.CustomizeHint"}}</small></span>
       </label>
     </fieldset>
+    <fieldset class="improved-chargen-shop-options">
+      <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.Title"}}</legend>
+      <label class="improved-chargen-choice">
+        <input type="checkbox" name="shop.enabled" {{#if shop.enabled}}checked{{/if}}>
+        <span>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.Enabled"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.EnabledHint"}}</small></span>
+      </label>
+      <div class="improved-chargen-shop-details">
+        <p>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.Offer"}}</p>
+        <div class="improved-chargen-shop-kind-list">
+          {{#each shop.kinds}}
+          <label class="improved-chargen-choice"><input type="checkbox" name="{{name}}" {{#if checked}}checked{{/if}}> <span>{{localize label}}</span></label>
+          {{/each}}
+          <label class="improved-chargen-choice"><input type="checkbox" name="shop.magic" {{#if shop.magic}}checked{{/if}}> <span>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.Magic"}}</span></label>
+        </div>
+        <label class="improved-chargen-shop-field"><span>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.MaxPrice"}}</span>
+          <input type="number" name="shop.maxPrice" value="{{shop.maxPrice}}" min="0" step="any" placeholder="{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.NoLimit"}}">
+        </label>
+        <label class="improved-chargen-shop-field"><span>{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.From"}}</span>
+          <select name="shop.pack">
+            <option value="">{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.AllSources"}}</option>
+            {{#each shop.packs}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{title}}</option>{{/each}}
+          </select>
+        </label>
+        <p class="hint">{{localize "IMPROVED_CHARGEN.WizardOptions.Shop.FromHint"}}</p>
+      </div>
+    </fieldset>
   </div>
   <nav class="flexrow">
     <button type="button" data-action="preview"><i class="fa-solid fa-eye" inert></i> {{localize "IMPROVED_CHARGEN.WizardOptions.Preview"}}</button>

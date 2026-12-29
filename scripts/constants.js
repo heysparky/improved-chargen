@@ -14,9 +14,19 @@ export const METHODS = {
   order3: "IMPROVED_CHARGEN.Wizard.Method.Order3"
 };
 
+/** What the shop can sell, in the order players see it, and whether it does until the GM says otherwise. */
+export const SHOP_KINDS = {
+  weapons: { label: "IMPROVED_CHARGEN.Wizard.Shop.Kind.Weapons", initial: true },
+  armor: { label: "IMPROVED_CHARGEN.Wizard.Shop.Kind.Armor", initial: true },
+  gear: { label: "IMPROVED_CHARGEN.Wizard.Shop.Kind.Gear", initial: true },
+  tools: { label: "IMPROVED_CHARGEN.Wizard.Shop.Kind.Tools", initial: true },
+  containers: { label: "IMPROVED_CHARGEN.Wizard.Shop.Kind.Containers", initial: true },
+  poisons: { label: "IMPROVED_CHARGEN.Wizard.Shop.Kind.Poisons", initial: false }
+};
+
 /** How many d6 each rolling method rolls for one score. The best three count. */
 export const DICE = { best3: 4, order3: 3 };
 
 /** Every template, loaded with the scripts so that the two always match. */
-export const TEMPLATES = ["name", "ability-scores", "score-rolls", "classes", "spells", "equipment", "character-image", "wizard-options"]
+export const TEMPLATES = ["name", "ability-scores", "score-rolls", "classes", "spells", "equipment", "shop", "character-image", "wizard-options"]
   .map((name) => `modules/${ID}/templates/${name}.hbs`);
