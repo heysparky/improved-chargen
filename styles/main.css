@@ -90,6 +90,19 @@
   text-align-last: center;
 }
 
+/* Typed scores get the same wide box, with a red edge once the player leaves one that isn't allowed. */
+.improved-chargen-wizard .flow[data-type] .improved-chargen-placed li input[data-typed] {
+  appearance: textfield;
+  grid-area: value;
+  width: 100%;
+  height: 2.25rem;
+  font-size: var(--font-size-20);
+}
+
+.improved-chargen-wizard .improved-chargen-placed input[data-typed]:invalid:not(:focus) {
+  outline: 2px solid var(--color-level-error);
+}
+
 /* Another ability has this number. It can still be chosen, which takes it from that ability. */
 .improved-chargen-wizard .improved-chargen-placed option.improved-chargen-taken {
   color: color-mix(in srgb, var(--color-text-primary) 60%, var(--dnd5e-background-parchment));

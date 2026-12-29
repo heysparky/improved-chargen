@@ -35,11 +35,13 @@
         <output>{{reroll.chance}}</output>
       </div>
       {{/if}}
-      {{/each}}
+      {{#if hasDownTheLine}}
       <label class="improved-chargen-choice improved-chargen-down-the-line">
-        <input type="checkbox" name="downTheLine" {{#if downTheLine}}checked{{/if}}>
+        <input type="checkbox" name="downTheLine" {{#if @root.downTheLine}}checked{{/if}}>
         <span>{{localize "IMPROVED_CHARGEN.WizardOptions.DownTheLine"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.DownTheLineHint"}}</small></span>
       </label>
+      {{/if}}
+      {{/each}}
       <p class="hint">{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Hint"}}</p>
     </fieldset>
     <fieldset>
