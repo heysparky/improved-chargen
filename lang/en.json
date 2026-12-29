@@ -119,6 +119,15 @@
       },
       "Methods": "Ability score methods",
       "Best3Hint": "Players place the scores freely",
+      "Reroll": {
+        "Title": "Players can roll a set again if:",
+        "Modifiers": "its modifiers add up to at most",
+        "Best": "or its best score is at most",
+        "Off": "Off",
+        "Chance": "About {chance} of sets",
+        "Never": "Never: players keep every set",
+        "Hint": "Leave a reroll number empty to turn that rule off."
+      },
       "DownTheLine": "Down the line",
       "DownTheLineHint": "Players roll for each ability, and scores stay where they land. Otherwise they make six rolls and place them freely.",
       "Background": "Background",

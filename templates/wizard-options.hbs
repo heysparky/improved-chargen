@@ -19,11 +19,24 @@
         <input type="checkbox" name="{{name}}" {{#if checked}}checked{{/if}}>
         <span>{{localize label}}{{#if hint}}<small>{{localize hint}}</small>{{/if}}</span>
       </label>
+      {{#if reroll}}
+      <div class="improved-chargen-reroll" data-reroll="{{reroll.method}}">
+        <span>{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Title"}}</span>
+        <label>{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Modifiers"}}
+          <input type="number" name="rerolls.{{reroll.method}}.modifiers" value="{{reroll.modifiers}}" min="-24" max="24" step="1" placeholder="{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Off"}}">
+        </label>
+        <label>{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Best"}}
+          <input type="number" name="rerolls.{{reroll.method}}.best" value="{{reroll.best}}" min="3" max="18" step="1" placeholder="{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Off"}}">
+        </label>
+        <output>{{reroll.chance}}</output>
+      </div>
+      {{/if}}
       {{/each}}
       <label class="improved-chargen-choice improved-chargen-down-the-line">
         <input type="checkbox" name="downTheLine" {{#if downTheLine}}checked{{/if}}>
         <span>{{localize "IMPROVED_CHARGEN.WizardOptions.DownTheLine"}}<small>{{localize "IMPROVED_CHARGEN.WizardOptions.DownTheLineHint"}}</small></span>
       </label>
+      <p class="hint">{{localize "IMPROVED_CHARGEN.WizardOptions.Reroll.Hint"}}</p>
     </fieldset>
     <fieldset>
       <legend>{{localize "IMPROVED_CHARGEN.WizardOptions.Background"}}</legend>

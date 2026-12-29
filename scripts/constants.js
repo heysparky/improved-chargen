@@ -14,6 +14,9 @@ export const METHODS = {
   order3: "IMPROVED_CHARGEN.Wizard.Method.Order3"
 };
 
+/** How many d6 each rolling method rolls for one score. The best three count. */
+export const DICE = { best3: 4, order3: 3 };
+
 /** Every template, loaded with the scripts so that the two always match. */
 export const TEMPLATES = ["name", "ability-scores", "score-rolls", "spells", "character-image", "wizard-options"]
   .map((name) => `modules/${ID}/templates/${name}.hbs`);
