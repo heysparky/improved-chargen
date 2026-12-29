@@ -35,14 +35,14 @@ export function registerSheetColor() {
   });
 }
 
-/** Color the art on every open character sheet again, after a choice has changed. */
+/** Color the art and headings on every open character sheet again, after a choice has changed. */
 export function recolorSheets() {
   for (const app of foundry.applications.instances.values()) {
     if (app instanceof foundry.applications.sheets.ActorSheetV2) colorSheet(app);
   }
 }
 
-/** Color the art at the top of one character sheet, or give it its red back. The rest is in styles/main.css. */
+/** Color the art and headings of one character sheet, or give it its red back. The rest is in styles/main.css. */
 export function colorSheet(sheet) {
   const { element, document: actor } = sheet;
   if (actor.type !== "character" || !element) return;

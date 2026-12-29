@@ -5,14 +5,14 @@
       "Label": "Character Creation Options",
       "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, whether they can customize backgrounds, and what equipment they can buy.",
       "SheetColor": {
-        "Name": "Character sheet art color",
-        "Hint": "Changes the color of the skull at the top of the D&D character sheets you open, and nothing else on them. Player color gives each sheet the color of the player it belongs to. My own color shows a box below, where you pick any color, and every sheet gets it. Then press Save Changes. Only you see your choice, and D&D red brings the original back.",
+        "Name": "Character sheet color",
+        "Hint": "Changes the color of the skull at the top of the D&D character sheets you open, and of the headings on them. Nothing else changes. Player color gives each sheet the color of the player it belongs to. My own color shows a box below, where you pick any color, and every sheet gets it. Then press Save Changes. Only you see your choice, and D&D red brings the original back.",
         "System": "D&D red",
         "Player": "Player color",
         "Custom": "My own color"
       },
       "SheetCustomColor": {
-        "Name": "My own art color",
+        "Name": "My own sheet color",
         "Hint": "Click the colored square to pick a color, or type its code, such as #2f6fd0."
       }
     },
@@ -183,10 +183,10 @@
       },
       "Color": {
         "Subtitle": "Sheet color • Step 8 of 8",
-        "Question": "What color should your sheet's art be?",
-        "Explain": "Each picture is the top corner of your character sheet. Your choice changes the color of the skull behind the name, and nothing else. Click the one you like.",
-        "Choice": "Art color",
-        "SystemHint": "The original art.",
+        "Question": "What color should your character sheet be?",
+        "Explain": "Each picture is the top corner of your character sheet. Your choice changes the color of the skull behind the name and of the headings, and nothing else. Click the one you like.",
+        "Choice": "Sheet color",
+        "SystemHint": "The original color.",
         "PlayerHint": "The color you have in Foundry's list of players.",
         "CustomHint": "Any color you like. Pick it below once you choose this.",
         "Custom": "My own color",
