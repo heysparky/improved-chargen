@@ -1,5 +1,6 @@
 import { ID, ABILITIES, METHODS } from "./constants.js";
 import { WizardWindow } from "./wizard-window.js";
+import { forgetRolls, rememberRolls, whyPoor } from "./rerolls.js";
 
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 const POINTS = 27;
@@ -82,6 +83,8 @@ export class AbilityScoresWindow extends WizardWindow {
     const methods = Object.keys(METHODS).filter((method) => options.methods[method]);
     if (!methods.includes(state.method)) state.method = methods[0];
     const { method } = state;
+    // Rolling with another method would be a second set, so the first roll settles which one it is.
+    const rolledWith = methods.find((value) => state[value].rolls?.some(Boolean));
     // The GM may have changed the levels while this window is open.
     const { min, max } = options.levels;
     this.#wizard.level = Math.clamp(this.#wizard.level, min, max);
@@ -106,7 +109,7 @@ export class AbilityScoresWindow extends WizardWindow {
       showLevel: max > 1,
       level,
       levels: max > min && Array.fromRange(max - min + 1, min).map((value) => ({ value, selected: value === level })),
-      methods: methods.map((value) => ({ value, label: inTurn(value, options) ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[value], selected: value === method })),
+      methods: methods.map((value) => ({ value, label: inTurn(value, options) ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[value], selected: value === method, disabled: rolledWith && value !== rolledWith && value in FORMULAS })),
       hint: method === "points"
         ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PointsLeft", { left, total: POINTS })
         : game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${downTheLine ? "InOrder" : "Place"}`),
@@ -114,7 +117,8 @@ export class AbilityScoresWindow extends WizardWindow {
       // Stands where the dice will be, as the button that rolls them.
       blankDice: Array.fromRange(DICE[method] ?? 0),
       rollHint: rolls && rollHint && game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${rollHint}`),
-      canStartOver: complete,
+      // Only a poor set can be rolled again.
+      whyPoor: rolls && whyPoor(method, rolls),
       toPlace: toPlace?.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.ToPlace", { scores: toPlace.join(", ") }),
       // The six rolls to place. Those an ability has are dimmed.
       pool: order && rolls?.map((roll, index) => ({
@@ -198,6 +202,8 @@ export class AbilityScoresWindow extends WizardWindow {
     const { scores: state, options, preview } = this.#wizard;
     const { method } = state;
     const { rolls } = state[method];
+    // The list of methods is only as new as the last drawing of the window.
+    if (Object.keys(FORMULAS).some((other) => other !== method && options.methods[other] && state[other].rolls.some(Boolean))) return;
     const index = Number(button.dataset.index);
     const pending = `${method}-${index}`;
     if (rolls[index] || this.#pending.has(pending)) return;
@@ -220,14 +226,18 @@ export class AbilityScoresWindow extends WizardWindow {
     }
     // The window comes first, so nothing in chat can keep the scores from showing.
     await this.render();
+    await rememberRolls(this.#wizard, method, rolls);
     if (!preview) await this.#showInChat(downTheLine ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[method], roll, rolls[index]);
   }
 
-  /** Clear this method's rolls, to make them again. */
-  static #onStartOver() {
-    const { scores: state } = this.#wizard;
-    state[state.method] = newScoreState()[state.method];
-    this.render();
+  /** Clear a poor set, to roll it again. */
+  static async #onStartOver() {
+    const { scores: state, preview } = this.#wizard;
+    const { method } = state;
+    if (!whyPoor(method, state[method].rolls)) return;
+    state[method] = newScoreState()[method];
+    await this.render();
+    if (!preview) await forgetRolls();
   }
 
   /** Everyone sees every roll, so rolling again is no secret. */

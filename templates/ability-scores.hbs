@@ -21,7 +21,7 @@
           <label for="improved-chargen-method">{{localize "IMPROVED_CHARGEN.Wizard.Scores.Method"}}</label>
           <div class="form-fields">
             <select id="improved-chargen-method" name="method">
-              {{#each methods}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+              {{#each methods}}<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{localize label}}</option>{{/each}}
             </select>
           </div>
         </div>
@@ -83,7 +83,8 @@
           </li>
           {{/each}}
         </ul>
-        {{#if canStartOver}}
+        {{#if whyPoor}}
+        <p class="improved-chargen-poor">{{whyPoor}}</p>
         <button type="button" name="start-over" data-action="startOver"><i class="fa-solid fa-rotate-left" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Scores.StartOver"}}</button>
         {{/if}}
       </div>

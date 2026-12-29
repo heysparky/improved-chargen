@@ -39,6 +39,11 @@
   margin: 0;
 }
 
+.improved-chargen-wizard .improved-chargen-poor {
+  margin: 0;
+  text-align: center;
+}
+
 .improved-chargen-wizard [data-action="startOver"] {
   width: 100%;
 }
