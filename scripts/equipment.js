@@ -333,6 +333,16 @@ export class EquipmentWindow extends WizardWindow {
     }
   }
 
+  /** Is everything chosen? */
+  get isDone() {
+    return this.#sections.every((section) => this.#isDone(section));
+  }
+
+  /** What the character can't have any more, in words. Empty if that is nothing. */
+  get lost() {
+    return this.#lost.length ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Equipment", { names: listNames(this.#lost) }) : "";
+  }
+
   #isReplaced(section) {
     return isReplaced(section, this.#sections, this.#wizard.equipment);
   }
@@ -349,8 +359,8 @@ export class EquipmentWindow extends WizardWindow {
     const { preview } = this.#wizard;
     return {
       preview,
-      lost: this.#lost.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Equipment", { names: listNames(this.#lost) }),
-      canFinish: this.#sections.every((section) => this.#isDone(section)),
+      lost: this.lost,
+      canFinish: this.isDone,
       sections: this.#sections.map((section, index) => ({
         index,
         name: section.name,

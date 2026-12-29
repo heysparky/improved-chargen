@@ -282,6 +282,13 @@ export class SpellsWindow extends WizardWindow {
     return this.#chosen;
   }
 
+  /** What the character can't have any more, in words. Empty if that is nothing. */
+  get lost() {
+    return this.#lost.length ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Spells", {
+      names: game.i18n.getListFormatter().format(this.#lost)
+    }) : "";
+  }
+
   #find(uuid) {
     return this.#choices.spells.find((spell) => spell.uuid === uuid && !spell.owned);
   }
@@ -337,9 +344,7 @@ export class SpellsWindow extends WizardWindow {
     return {
       preview: this.#wizard?.preview,
       changing: !this.#wizard,
-      lost: this.#lost.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Spells", {
-        names: game.i18n.getListFormatter().format(this.#lost)
-      }),
+      lost: this.lost,
       hint: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Hint", { class: className }),
       hasBook,
       left: this.left && game.i18n.format("IMPROVED_CHARGEN.Wizard.StillOpen", { choices: this.left }),

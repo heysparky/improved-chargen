@@ -71,18 +71,20 @@ function selectOnlyOne({ element, selected }) {
  * @param {number} [options.levels]          How many levels of a class to add.
  * @param {boolean} [options.onlyChoices]    Show only the steps with something to choose?
  * @param {Map} [options.kept]               The choices made with each item before, by its UUID. This adds to it.
+ * @param {object|null} [options.jump]       What the player jumped to. Only its page is shown, and any they haven't seen.
+ * @param {Function} [options.onLost]        Called with the choices that no longer fit, from pages that aren't shown.
  * @returns {Promise<object|null>}  The character's new data, or null if the user went back or stopped.
  */
-export async function addOrigin(source, uuid, onOpen, { levels = 1, onlyChoices = false, kept = new Map() } = {}) {
+export async function addOrigin(source, uuid, onOpen, { levels = 1, onlyChoices = false, kept = new Map(), jump, onLost } = {}) {
   const actor = new Actor.implementation(source);
   const item = game.items.fromCompendium(await fromUuid(uuid), { keepId: true });
   if (item.type === "class") item.system.levels = levels;
-  const options = { automaticApplication: onlyChoices };
+  const options = { automaticApplication: onlyChoices || !!jump };
   const manager = game.settings.get("dnd5e", "disableAdvancements")
     ? null
     : dnd5e.applications.advancement.AdvancementManager.forNewItem(actor, item, options);
   const result = manager?.steps.length
-    ? await runAdvancement(manager, onOpen, uuid, kept)
+    ? await runAdvancement(manager, onOpen, uuid, { kept, jump, onLost })
     : { ...source, items: [...source.items, { ...item, _id: foundry.utils.randomID() }] };
   if (!result) return null;
 
@@ -111,11 +113,11 @@ function finishClass(result, classId) {
 }
 
 /** Run the system's advancement window, and take its result instead of letting it save. */
-function runAdvancement(manager, onOpen, uuid, kept) {
+function runAdvancement(manager, onOpen, uuid, { kept, jump, onLost }) {
   return new Promise((resolve, reject) => {
     let result = null;
     const choices = [...kept.get(uuid) ?? []];
-    const keeper = new ChoiceKeeper(choices);
+    const keeper = new ChoiceKeeper(choices, jump, onLost);
     const stopListening = () => {
       Hooks.off("dnd5e.preAdvancementManagerComplete", hook);
       Hooks.off("dnd5e.preAdvancementManagerRender", renderHook);
@@ -133,7 +135,7 @@ function runAdvancement(manager, onOpen, uuid, kept) {
       resolve(result);
     };
     const renderHook = Hooks.on("dnd5e.preAdvancementManagerRender", (rendering) => {
-      if (rendering === manager && manager.step?.flow) keeper.prepare(manager.step.flow);
+      if (rendering === manager && manager.step?.flow) keeper.prepare(manager.step);
     });
     const hook = Hooks.on("dnd5e.preAdvancementManagerComplete", (completed, updates, toCreate, toUpdate) => {
       if (completed !== manager) return;

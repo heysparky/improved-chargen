@@ -1,4 +1,5 @@
 import { ID, ABILITIES } from "./constants.js";
+import { pageKey } from "./kept-choices.js";
 import { WizardWindow } from "./wizard-window.js";
 
 /**
@@ -39,7 +40,10 @@ async function isOpen(advancement, level) {
   }
 }
 
-/** The choices in the system's windows that the player left open, in words. */
+/**
+ * The choices in the system's windows that the player left open.
+ * @returns {Promise<object[]>}  Each one in words, and which page it is on.
+ */
 export async function findOpenChoices(actor) {
   if (game.settings.get("dnd5e", "disableAdvancements")) return [];
   const open = [];
@@ -50,7 +54,10 @@ export async function findOpenChoices(actor) {
       for (const level of advancement.levels.map(Number)) {
         if (level > top || !await isOpen(advancement, level)) continue;
         // A class has some of the same choices at several levels.
-        open.push(text(level > 1 ? "OpenLevel" : "OpenChoice", { item: item.name, choice: advancement.name, level }));
+        open.push({
+          text: text(level > 1 ? "OpenLevel" : "OpenChoice", { item: item.name, choice: advancement.name, level }),
+          page: pageKey({ item, advancement, level })
+        });
       }
     }
   }
@@ -101,7 +108,11 @@ export class ReviewWindow extends WizardWindow {
     this.#source = source;
   }
 
-  static DEFAULT_OPTIONS = { id: `${ID}-review`, position: { width: 600 } };
+  static DEFAULT_OPTIONS = {
+    id: `${ID}-review`,
+    position: { width: 600 },
+    actions: { choose: ReviewWindow.#onChoose }
+  };
 
   static PARTS = {
     manager: { template: `modules/${ID}/templates/review.hbs`, scrollable: [`.${ID}-review`] }
@@ -109,6 +120,11 @@ export class ReviewWindow extends WizardWindow {
 
   #wizard;
   #source;
+  /** The open choices, in words, with where to make each. */
+  #open = [];
+
+  /** What the player jumped to, or null. */
+  jump = null;
 
   get step() {
     return "review";
@@ -119,7 +135,7 @@ export class ReviewWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { actor: before, image, preview, spellsLeft } = this.#wizard;
+    const { actor: before, image, preview, lost } = this.#wizard;
     const actor = new Actor.implementation(this.#source);
     const { abilities, attributes, currency, details, skills, tools, traits } = actor.system;
     const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
@@ -139,8 +155,10 @@ export class ReviewWindow extends WizardWindow {
       { label: "TYPES.Item.equipmentPl", names: listGear(actor), always: true },
       { label: "IMPROVED_CHARGEN.Wizard.Review.Money", names: coins, always: true }
     ];
+    this.#open = await this.#findOpen(actor);
     return {
       preview,
+      lost,
       name: actor.name,
       portrait: image ?? before?.img ?? Actor.implementation.DEFAULT_ICON,
       origin: [text("Level", { level: details.level }), find("race"), find("background")].filter(Boolean).join(" • "),
@@ -159,10 +177,26 @@ export class ReviewWindow extends WizardWindow {
       rows: rows.filter(({ names, always }) => names.length || always).map(({ label, names }) => ({
         label, text: names.length ? list.format(names) : text("None")
       })),
-      open: [
-        ...await findOpenChoices(actor),
-        ...[...spellsLeft].map(([cls, choices]) => text("OpenSpells", { class: cls, choices }))
-      ]
+      open: this.#open
     };
+  }
+
+  /** Everything still open. The player can jump to each one whose page they came past. */
+  async #findOpen(actor) {
+    const { chosen, classes, kept, spellsLeft } = this.#wizard;
+    const origins = [chosen.race, chosen.background, ...classes.map(({ cls }) => cls.uuid)];
+    const choices = (await findOpenChoices(actor)).map(({ text: label, page }) => {
+      const origin = origins.find((uuid) => kept.get(uuid)?.some(({ key }) => key === page));
+      return { text: label, jump: origin ? { origin, page } : null };
+    });
+    const spells = [...spellsLeft].map(([identifier, { name, left }]) => ({
+      text: text("OpenSpells", { class: name, choices: left }), jump: { spells: identifier }
+    }));
+    return [...choices, ...spells];
+  }
+
+  static async #onChoose(event, button) {
+    this.jump = this.#open[button.dataset.index].jump;
+    await this.close();
   }
 }

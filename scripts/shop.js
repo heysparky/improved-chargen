@@ -145,6 +145,18 @@ export class ShopWindow extends WizardWindow {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Shop.Subtitle");
   }
 
+  /** Can the character pay for everything? */
+  get isDone() {
+    return this.#left >= 0;
+  }
+
+  /** What is no longer on offer, in words. Empty if that is nothing. */
+  get lost() {
+    return this.#lost.length ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Purchases", {
+      names: game.i18n.getListFormatter().format(this.#lost)
+    }) : "";
+  }
+
   get #left() {
     return this.#money - countCost(this.#offers, this.#wizard.purchases);
   }
@@ -172,9 +184,7 @@ export class ShopWindow extends WizardWindow {
     const total = [...purchases.values()].reduce((sum, { count }) => sum + count, 0);
     return {
       preview,
-      lost: this.#lost.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Purchases", {
-        names: game.i18n.getListFormatter().format(this.#lost)
-      }),
+      lost: this.lost,
       isOver: left < 0,
       left: describeMoney(left),
       search: this.#search,

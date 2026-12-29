@@ -109,8 +109,11 @@ export async function startWizard({ actor = null, preview = false, options = nul
     gold: new Map(),
     // The hit points rolled for each level of a class.
     hitPoints: new Map(),
-    // What the player could still have chosen in the spells steps, by class name.
+    // What the player could still have chosen in the spells steps, and the class's name, by its identifier.
     spellsLeft: new Map(),
+    // What the player jumped to from the last look, until they are back there, and what no longer fits since then.
+    jump: null,
+    lost: [],
     // What the player buys: how many of each item, by its UUID.
     purchases: new Map(),
     // The character's image as text, if the player adds one.
@@ -163,13 +166,18 @@ function startingData({ actor, defaultName }) {
 
 /** What a step returns when this character has nothing to choose in it. */
 const SKIPPED = Symbol("skipped");
+/** What the last look returns when the player jumps to something they left open. */
+const JUMP = Symbol("jump");
+
+const raceStep = (wizard, source) => originStep(wizard, source, "race");
+const backgroundStep = (wizard, source) => originStep(wizard, source, "background");
 
 // Each step returns the character's new data, SKIPPED, BACK, or null if the user closed its window.
 const STEPS = [
   nameStep,
   scoresStep,
-  (wizard, source) => originStep(wizard, source, "race"),
-  (wizard, source) => originStep(wizard, source, "background"),
+  raceStep,
+  backgroundStep,
   classStep,
   // One for each class that casts spells. A character has at most as many classes as levels.
   ...Array.from({ length: MAX_LEVEL }, (_, index) => (wizard, source) => spellsStep(wizard, source, index)),
@@ -187,19 +195,47 @@ const HINTS = {
   background: "IMPROVED_CHARGEN.Wizard.Choose.Background",
   class: "IMPROVED_CHARGEN.Wizard.Choose.Class"
 };
+/** The step where the player makes a choice that the last look lists as open. */
+function findStep(wizard, { origin }) {
+  if (origin === wizard.chosen.race) return STEPS.indexOf(raceStep);
+  if (origin === wizard.chosen.background) return STEPS.indexOf(backgroundStep);
+  // Without an origin it is about spells, whose steps come right after the classes.
+  return STEPS.indexOf(classStep) + (origin ? 0 : 1);
+}
+
+/** What a jump can change, to put back if the player goes back instead of choosing. */
+const copyChoices = ({ kept, spells, spellsLeft, equipment, purchases, lost }) => ({
+  kept: new Map(kept),
+  spells: new Map(spells),
+  spellsLeft: new Map(spellsLeft),
+  equipment: new Map([...equipment].map(([key, { option, picks }]) => [key, { option, picks: new Map(picks) }])),
+  purchases: new Map(purchases),
+  lost
+});
+
 const hintFor = (type) => game.i18n.format(HINTS[type], placeOf(type));
 
 /** Go through the steps. Resolves to the finished character, or null if the user stopped. */
 async function runSteps(wizard, start) {
   // What the character was before each step, so that a step can be done again.
-  const before = [start];
-  const skipped = new Set();
+  let before = [start];
+  let skipped = new Set();
+  // How things were at the last look, while the player is away from it.
+  let lastLook = null;
+  const returnToLastLook = () => {
+    ({ before, skipped } = lastLook);
+    Object.assign(wizard, lastLook.choices, { jump: null });
+    return STEPS.indexOf(reviewStep);
+  };
   // A skipped step would only send the user forward again.
   const stepBefore = (step) => {
+    if (wizard.jump) return returnToLastLook();
     do step--; while (skipped.has(step));
     return step;
   };
   for (let step = 0; step < STEPS.length;) {
+    // Back from a jump, with the steps after it done again.
+    if (STEPS[step] === reviewStep) wizard.jump = null;
     let result;
     try {
       result = await STEPS[step](wizard, foundry.utils.deepClone(before[step]));
@@ -207,6 +243,11 @@ async function runSteps(wizard, start) {
       // Without scores there is nothing to keep. After that, keep what is done and finish on the sheet.
       if (step <= STEPS.indexOf(scoresStep)) throw error;
       console.error(`${ID} |`, error);
+      if (wizard.jump) {
+        ui.notifications.warn("IMPROVED_CHARGEN.Wizard.Review.JumpFailed", { localize: true });
+        step = returnToLastLook();
+        continue;
+      }
       ui.notifications.warn("IMPROVED_CHARGEN.Wizard.FinishOnSheet", { localize: true, permanent: true });
       return before[step];
     }
@@ -214,6 +255,10 @@ async function runSteps(wizard, start) {
       skipped.add(step);
       before[step + 1] = before[step];
       step++;
+    } else if (result === JUMP) {
+      lastLook = { before: [...before], skipped: new Set(skipped), choices: copyChoices(wizard) };
+      wizard.lost = [];
+      step = findStep(wizard, wizard.jump);
     } else if (result === BACK) step = stepBefore(step);
     else if (result) {
       skipped.delete(step);
@@ -246,6 +291,7 @@ async function askToStop(wizard, step) {
 }
 
 async function nameStep(wizard, source, last = false) {
+  if (wizard.jump) return { ...source, name: wizard.name || wizard.defaultName };
   const app = wizard.app = new NameWindow(wizard, { last });
   const answer = await app.prompt();
   if (answer !== true) return answer;
@@ -263,14 +309,25 @@ async function scoresStep(wizard, source) {
   return source;
 }
 
+/** For addOrigin: what the player chose before, and what they jumped to, if anything. */
+const getJumpOptions = ({ kept, jump, lost }) => ({ kept, jump, onLost: (texts) => lost.push(...texts) });
+
+/** Show a step's window. After a jump, only if there is something the player has to decide. Resolves like prompt. */
+async function promptUnlessDone(wizard, app, isDone) {
+  if (!wizard.jump || !isDone) return app.prompt();
+  if (app.lost) wizard.lost.push(app.lost);
+  return true;
+}
+
 async function originStep(wizard, source, type) {
   const onOpen = (app) => { wizard.app = app; };
+  if (wizard.jump) return await addOrigin(source, wizard.chosen[type], onOpen, getJumpOptions(wizard)) ?? BACK;
   // Going back from the advancement window, or closing it, returns to the list, to choose something else.
   for (;;) {
     const uuid = await chooseOrigin(type, hintFor(type), onOpen, { chosen: wizard.chosen[type] });
     if (!uuid || uuid === BACK) return uuid;
     wizard.chosen[type] = uuid;
-    const result = await addOrigin(source, uuid, onOpen, { kept: wizard.kept });
+    const result = await addOrigin(source, uuid, onOpen, getJumpOptions(wizard));
     if (result) return result;
   }
 }
@@ -288,6 +345,7 @@ async function classStep(wizard, source) {
   const scores = getScores(source);
   wizard.raises = Object.fromEntries(Object.entries(scores).map(([key, score]) => [key, score - wizard.baseScores[key]]));
   const { classes } = wizard;
+  if (wizard.jump) return await addClasses(wizard, source, classes, onOpen) ?? BACK;
   const shared = shareLevels(classes, wizard.level, canSplit);
   // Someone who comes back with several classes sees them all at once, with any that no longer fit.
   let choosing = classes.length < 2;
@@ -339,7 +397,7 @@ async function addClasses(wizard, source, classes, onOpen) {
       return null;
     }
     // Above level 1, all the steps would be dozens of pages.
-    result = await addOrigin(result, cls.uuid, onOpen, { levels, onlyChoices: wizard.level > 1, kept: wizard.kept });
+    result = await addOrigin(result, cls.uuid, onOpen, { levels, onlyChoices: wizard.level > 1, ...getJumpOptions(wizard) });
     if (!result) return null;
   }
   return result;
@@ -354,11 +412,13 @@ async function spellsStep(wizard, source, index) {
   const cls = Object.values(actor.spellcastingClasses)[index];
   const choices = cls && await getSpellChoices(actor, cls);
   if (!choices) return SKIPPED;
+  // A subclass chosen after a jump can bring spells the player hasn't seen yet.
+  const isDone = wizard.spells.has(cls.identifier) && wizard.jump?.spells !== cls.identifier;
   const app = wizard.app = new SpellsWindow(wizard, choices);
-  const answer = await app.prompt();
+  const answer = await promptUnlessDone(wizard, app, isDone);
   if (answer !== true) return answer;
-  if (app.left) wizard.spellsLeft.set(cls.name, app.left);
-  else wizard.spellsLeft.delete(cls.name);
+  if (app.left) wizard.spellsLeft.set(cls.identifier, { name: cls.name, left: app.left });
+  else wizard.spellsLeft.delete(cls.identifier);
   await addSpells(source, choices, app.chosen);
   return source;
 }
@@ -368,7 +428,7 @@ async function equipmentStep(wizard, source) {
   const sections = await getEquipmentChoices(actor);
   if (!sections) return SKIPPED;
   const app = wizard.app = new EquipmentWindow(wizard, sections);
-  const answer = await app.prompt();
+  const answer = await promptUnlessDone(wizard, app, app.isDone);
   if (answer !== true) return answer;
   await addEquipment(wizard, source, actor, sections);
   return source;
@@ -379,7 +439,7 @@ async function shopStep(wizard, source) {
   const offers = await getOffers(wizard.options.shop, actor);
   if (!offers) return SKIPPED;
   const app = wizard.app = new ShopWindow(wizard, offers, source.system.currency);
-  const answer = await app.prompt();
+  const answer = await promptUnlessDone(wizard, app, app.isDone);
   if (answer !== true) return answer;
   await addPurchases(wizard, source, actor, offers);
   return source;
@@ -387,19 +447,25 @@ async function shopStep(wizard, source) {
 
 async function imageStep(wizard, source) {
   const app = wizard.app = new ImageWindow(wizard);
-  const answer = await app.prompt();
+  const answer = await promptUnlessDone(wizard, app, true);
   return answer === true ? source : answer;
 }
 
 async function colorStep(wizard, source) {
   const app = wizard.app = new ColorWindow(wizard, source);
-  const answer = await app.prompt();
+  const answer = await promptUnlessDone(wizard, app, true);
   return answer === true ? source : answer;
 }
 
 async function reviewStep(wizard, source) {
   const app = wizard.app = new ReviewWindow(wizard, source);
   const answer = await app.prompt();
+  if (app.jump) {
+    wizard.jump = app.jump;
+    return JUMP;
+  }
+  // The windows show this themselves when the player goes back through them.
+  if (answer === BACK) wizard.lost = [];
   return answer === true ? source : answer;
 }
 

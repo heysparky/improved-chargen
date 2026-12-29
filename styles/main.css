@@ -335,10 +335,28 @@
 }
 
 .improved-chargen-wizard .improved-chargen-left ul {
-  max-height: 6rem;
-  margin: 0.25rem 0;
-  padding-inline-start: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 11rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.improved-chargen-wizard .improved-chargen-left li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+}
+
+.improved-chargen-wizard .improved-chargen-left button {
+  flex: none;
+  width: auto;
 }
 
 .improved-chargen-wizard .improved-chargen-left p {
