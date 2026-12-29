@@ -26,14 +26,14 @@
         "DownTheLine": "Roll 3d6 down the line"
       },
       "Name": {
-        "Subtitle": "Name • Step 1 of 5",
+        "Subtitle": "Name • Step 1 of 6",
         "SubtitleLast": "Name",
         "Question": "What is your character's name?",
         "Later": "Come back to it",
         "LastHint": "Still not sure? Leave this empty and rename them on the character sheet."
       },
       "Scores": {
-        "Subtitle": "Ability Scores • Step 2 of 5",
+        "Subtitle": "Ability Scores • Step 2 of 6",
         "Level": "Level",
         "Method": "Method",
         "Place": "Choose a number for each ability",
@@ -52,9 +52,9 @@
         "Lower": "Lower {ability}"
       },
       "Choose": {
-        "Species": "Step 3 of 5: choose a species.",
-        "Background": "Step 4 of 5: choose a background.",
-        "Class": "Step 5 of 5: choose a class."
+        "Species": "Step 3 of 6: choose a species.",
+        "Background": "Step 4 of 6: choose a background.",
+        "Class": "Step 5 of 6: choose a class."
       },
       "Customize": {
         "Label": "Customize",
@@ -74,6 +74,31 @@
         "Owned": "You already have this",
         "Later": "You can also choose the rest later, on your character sheet.",
         "NotFound": "No spells were found for {class}, so you can choose them on your character sheet."
+      },
+      "Image": {
+        "Subtitle": "Image • Step 6 of 6",
+        "Question": "What does your character look like?",
+        "Choose": "Drop an image here, or click to choose one",
+        "Replace": "Choose a different image",
+        "Remove": "Remove image",
+        "ShapeRule": "Square is best, and portrait (taller than wide) works too.",
+        "SizeRule": "Up to {max} × {max} pixels. If yours is larger or landscape, you choose which part to use.",
+        "TypeRule": "PNG, JPEG or WebP. Moving images become still.",
+        "Skip": "Skip for now",
+        "EditQuestion": "Choose the part to use",
+        "EditHint": "Drag the image to move it. Zoom with the slider, the mouse wheel or two fingers.",
+        "Stage": "Your image. The arrow keys move it.",
+        "Zoom": "Zoom",
+        "Result": "The part in the frame will be {width} × {height} pixels.",
+        "Use": "Use this part",
+        "Cancel": "Cancel",
+        "Adjust": "Adjust",
+        "TooLarge": "This image is {width} × {height} pixels. Neither side can be over {max}, so choose a smaller one.",
+        "WrongType": "This file isn't a PNG, JPEG or WebP image.",
+        "Unreadable": "This image could not be read. It may be damaged, so try another one.",
+        "NoFile": "Only a link to the image came through. Save the image to your computer first, then drop that file here.",
+        "Waiting": "Your character's image will appear when your GM next logs in.",
+        "NotSaved": "The image for {name} could not be saved. It can be added on the character sheet instead."
       },
       "Stop": {
         "Question": "Stop creating this character? Nothing has been saved yet.",
