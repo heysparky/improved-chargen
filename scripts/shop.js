@@ -137,6 +137,10 @@ export class ShopWindow extends WizardWindow {
   #shown = "all";
   #search = "";
 
+  get step() {
+    return "equipment";
+  }
+
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Shop.Subtitle");
   }

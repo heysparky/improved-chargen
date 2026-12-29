@@ -146,6 +146,10 @@ export class ClassesWindow extends WizardWindow {
   #scores;
   #shared;
 
+  get step() {
+    return "class";
+  }
+
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Classes.Subtitle");
   }

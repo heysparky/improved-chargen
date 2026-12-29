@@ -12,11 +12,9 @@
     </div>
   </div>
   <nav class="flexrow">
-    {{#if last}}
-    <button type="submit"><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
-    {{else}}
+    {{#unless last}}
     <button type="button" name="later" data-action="later"><i class="fa-solid fa-clock" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Name.Later"}}</button>
+    {{/unless}}
     <button type="submit" {{#unless canFinish}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
-    {{/if}}
   </nav>
 </div>

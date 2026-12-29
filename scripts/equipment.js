@@ -1,5 +1,6 @@
 import { ID } from "./constants.js";
 import { WizardWindow } from "./wizard-window.js";
+import { rememberOtherRolls } from "./rerolls.js";
 
 /**
  * Starting equipment: the gear of the character's starting class and background, or
@@ -258,11 +259,13 @@ function shouldWear(actor, item, worn) {
   return true;
 }
 
-/** The older rules roll for gold. The roll is kept, so going back doesn't give another. */
-async function rollGold({ gold, preview, name, defaultName }, { key, name: className }, { formula }) {
+/** The older rules roll for gold. The roll is kept, so neither going back nor starting over gives another. */
+async function rollGold(wizard, { key, name: className }, { formula }) {
+  const { gold, preview, name, defaultName } = wizard;
   if (!gold.has(key)) {
     const roll = await new Roll(formula).evaluate();
     gold.set(key, roll.total);
+    await rememberOtherRolls(wizard);
     if (!preview) {
       await roll.toMessage({
         speaker: { alias: name || defaultName },
@@ -300,6 +303,10 @@ export class EquipmentWindow extends WizardWindow {
   #sections;
   /** The names of things chosen before that the character can't have any more. */
   #lost = [];
+
+  get step() {
+    return "equipment";
+  }
 
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Equipment.Subtitle");

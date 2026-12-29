@@ -18,6 +18,7 @@
     },
     "Wizard": {
       "Title": "Create Character",
+      "Subtitle": "{subtitle} • Step {step} of {total}",
       "Next": "Next",
       "Back": "Back",
       "Finish": "Finish",
@@ -27,9 +28,12 @@
       "WaitingForGM": "Your character is waiting for your GM",
       "Waiting": "Your character is finished. It will appear when your GM next logs in.",
       "CreateFailed": "The character {player} made could not be created. It is still saved, and Foundry will try again when you next log in.",
+      "HasAnother": "{player} finished {name}, but already plays {other}. {name} is in the Actors tab, and {player} owns it.",
       "Failed": "Character creation stopped because something went wrong. The browser console (F12) has the details.",
       "StillOpening": "Character creation is still opening. If nothing appears, refresh Foundry.",
       "FinishOnSheet": "One of the steps did not work, so the wizard finished early. You can do the rest on the character sheet.",
+      "HitPointsRolled": "You rolled {total} for this level",
+      "StillOpen": "You can still choose {choices}.",
       "Method": {
         "Array": "Standard array",
         "Points": "Point buy",
@@ -38,14 +42,13 @@
         "DownTheLine": "Roll 3d6 down the line"
       },
       "Name": {
-        "Subtitle": "Name • Step 1 of 8",
-        "SubtitleLast": "Name",
+        "Subtitle": "Name",
         "Question": "What is your character's name?",
         "Later": "Come back to it",
         "LastHint": "Still not sure? Leave this empty and rename them on the character sheet."
       },
       "Scores": {
-        "Subtitle": "Ability Scores • Step 2 of 8",
+        "Subtitle": "Ability Scores",
         "Level": "Level",
         "Method": "Method",
         "Place": "Choose a number for each ability",
@@ -67,14 +70,14 @@
         "Lower": "Lower {ability}"
       },
       "Choose": {
-        "Species": "Step 3 of 7: choose a species.",
-        "Background": "Step 4 of 7: choose a background.",
-        "Class": "Step 5 of 7: choose a class.",
+        "Species": "Step {step} of {total}: choose a species.",
+        "Background": "Step {step} of {total}: choose a background.",
+        "Class": "Step {step} of {total}: choose a class.",
         "AnotherClass": "Choose another class.",
         "Kept": "{name} is still selected, with the choices you made for it."
       },
       "Classes": {
-        "Subtitle": "Classes • Step 5 of 8",
+        "Subtitle": "Classes",
         "Hint": "Your character is level {level}. Keep every level in one class, or add another class to share them.",
         "First": "Starting class",
         "Add": "Add another class",
@@ -116,10 +119,24 @@
         "GoTo": "Go to {level}",
         "Owned": "You already have this",
         "Later": "Not sure? You can change these later, with Change Spells on your character sheet's Spells tab.",
+        "Left": {
+          "cantrips": {
+            "one": "{count} cantrip",
+            "other": "{count} cantrips"
+          },
+          "spells": {
+            "one": "{count} spell",
+            "other": "{count} spells"
+          },
+          "prepared": {
+            "one": "{count} spell to prepare",
+            "other": "{count} spells to prepare"
+          }
+        },
         "NotFound": "No spells were found for {class}, so you can choose them on your character sheet."
       },
       "Equipment": {
-        "Subtitle": "Equipment • Step 6 of 8",
+        "Subtitle": "Equipment",
         "Hint": "Choose the gear your class and background give you, or take gold to spend instead.",
         "Gear": "This gear:",
         "Any": "any {type}",
@@ -157,7 +174,7 @@
         }
       },
       "Image": {
-        "Subtitle": "Image • Step 7 of 8",
+        "Subtitle": "Image",
         "Question": "What does your character look like?",
         "Choose": "Drop an image here, or click to choose one",
         "Replace": "Choose a different image",
@@ -182,7 +199,7 @@
         "NotSaved": "The image for {name} could not be saved. It can be added on the character sheet instead."
       },
       "Color": {
-        "Subtitle": "Sheet color • Step 8 of 8",
+        "Subtitle": "Sheet Color",
         "Question": "What color should your character sheet be?",
         "Explain": "Each picture is the top corner of your character sheet. Your choice changes the color of the skull behind the name and of the headings, and nothing else. Click the one you like.",
         "Choice": "Sheet color",
@@ -192,6 +209,21 @@
         "Custom": "My own color",
         "PickHint": "Click the colored square to pick a color, or type its code.",
         "Later": "It applies to every character sheet you open, and only you see it. You can change it any time in Configure Settings, under Improved Chargen."
+      },
+      "Review": {
+        "Subtitle": "Last Look",
+        "Hint": "Here is your character. Go back to change anything, or finish to create it.",
+        "Open": "Not chosen yet:",
+        "OpenHint": "Go back to choose, or finish now and do it on the character sheet.",
+        "OpenSpells": "{class} spells: {choices}",
+        "OpenChoice": "{item}: {choice}",
+        "OpenLevel": "{item}, level {level}: {choice}",
+        "Level": "Level {level}",
+        "Save": "Proficient in {ability} saving throws",
+        "Marked": "{name} ({mark})",
+        "Worn": "worn",
+        "Money": "Money",
+        "None": "None"
       },
       "Stop": {
         "Question": "Stop creating this character? Nothing has been saved yet.",

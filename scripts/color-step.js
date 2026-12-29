@@ -3,7 +3,7 @@ import { WizardWindow } from "./wizard-window.js";
 import { COLOR_CHOICES, chosenColor, colorElement } from "./sheet-color.js";
 
 /**
- * The last step: the color of the character sheet's art and headings. Each
+ * The color step: the color of the character sheet's art and headings. Each
  * choice is shown on its own corner of the sheet, side by side. It is this user's own setting,
  * saved with the finished character, so stopping changes nothing.
  */
@@ -31,15 +31,19 @@ export class ColorWindow extends WizardWindow {
   /** The finished character, as plain data. */
   #source;
 
+  get step() {
+    return "color";
+  }
+
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Color.Subtitle");
   }
 
   async _prepareContext() {
-    const { actor, color, image, nameLater, preview } = this.#wizard;
+    const { actor, color, image, preview } = this.#wizard;
     const { name, items } = this.#source;
     return {
-      name, nameLater, preview,
+      name, preview,
       custom: color.custom,
       choices: Object.entries(COLOR_CHOICES).map(([value, label]) => ({
         value, label, hint: ColorWindow.HINTS[value], selected: value === color.choice

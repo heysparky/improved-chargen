@@ -1,4 +1,4 @@
-import { ID, MAX_LEVEL } from "./constants.js";
+import { ID, MAX_LEVEL, placeOf } from "./constants.js";
 import { BACK } from "./back-button.js";
 import { NameWindow } from "./name.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
@@ -9,16 +9,17 @@ import { EquipmentWindow, addEquipment, getEquipmentChoices } from "./equipment.
 import { ShopWindow, addPurchases, getOffers } from "./shop.js";
 import { ImageWindow } from "./character-image.js";
 import { ColorWindow } from "./color-step.js";
+import { ReviewWindow } from "./review.js";
 import { deliverCharacter } from "./new-character.js";
 import { deliverImage } from "./image-files.js";
-import { forgetRolls, restoreRolls } from "./rerolls.js";
+import { forgetRolls, isBound, rememberOtherRolls, restoreRolls } from "./rerolls.js";
 import { getSheetColor, saveSheetColor } from "./sheet-color.js";
 
 /**
  * The character creation wizard: name, ability scores, species, background,
  * classes, spells, equipment, a shop, an image and the color of the sheet's art, then the name again
- * if the player left it for later. The character is plain data in memory until the last step, so stopping
- * leaves nothing behind but the ability score rolls.
+ * if the player left it for later, and a last look at everything. The character is plain data in memory
+ * until then, so stopping leaves nothing behind but what the player rolled.
  */
 
 /** The wizard in progress, if any. Only one runs at a time. */
@@ -34,9 +35,42 @@ export function onAbilityScoreFlow(flow, element) {
   if (current && flow.manager === current.app) changeBackgroundScores(flow, element, current.options);
 }
 
+/** The class level that hit points are being chosen for, as a key for its roll. */
+const hitPointKey = ({ advancement, level }) => `${advancement.item.identifier}.${level}`;
+
+/** Called when the system draws a hit point step. A player rolls once for each level, so afterwards the die is off. */
+export function onHitPointFlow(flow, element) {
+  if (!current || flow.manager !== current.app) return;
+  const total = current.hitPoints.get(hitPointKey(flow));
+  const button = element.querySelector('[data-action="rollHitPoints"]');
+  // With another number in the box, the die still works, and brings the roll back.
+  if (!button || total === undefined || flow.advancement.value[flow.level] !== total) return;
+  button.disabled = true;
+  button.dataset.tooltip = game.i18n.format("IMPROVED_CHARGEN.Wizard.HitPointsRolled", { total });
+}
+
 /** Called before hit points are rolled for a level. Rolls in a preview stay out of chat. */
 export function onHitPointRoll(actor, item, config) {
-  if (current?.preview && actor === current.app?.clone) config.chatMessage = false;
+  if (!current || actor !== current.app?.clone) return;
+  if (current.preview) config.chatMessage = false;
+  const { flow } = current.app.step;
+  const total = current.hitPoints.get(hitPointKey(flow));
+  // Until the window is drawn again, so a double click makes only one roll.
+  const button = flow.element?.querySelector('[data-action="rollHitPoints"]');
+  if (button) button.disabled = true;
+  if (total === undefined) return;
+  // This level was rolled before, so the same number comes back, and chat has it already.
+  config.formula = String(total);
+  config.chatMessage = false;
+}
+
+/** Called after hit points are rolled for a level. */
+export function onHitPointsRolled(actor, roll) {
+  if (!current || actor !== current.app?.clone || !isBound(current)) return;
+  const key = hitPointKey(current.app.step.flow);
+  if (current.hitPoints.has(key)) return;
+  current.hitPoints.set(key, roll.total);
+  rememberOtherRolls(current);
 }
 
 /**
@@ -73,6 +107,10 @@ export async function startWizard({ actor = null, preview = false, options = nul
     // The equipment chosen for each class and background, by its UUID, and any gold rolled instead.
     equipment: new Map(),
     gold: new Map(),
+    // The hit points rolled for each level of a class.
+    hitPoints: new Map(),
+    // What the player could still have chosen in the spells steps, by class name.
+    spellsLeft: new Map(),
     // What the player buys: how many of each item, by its UUID.
     purchases: new Map(),
     // The character's image as text, if the player adds one.
@@ -130,8 +168,8 @@ const SKIPPED = Symbol("skipped");
 const STEPS = [
   nameStep,
   scoresStep,
-  (wizard, source) => originStep(wizard, source, "race", "IMPROVED_CHARGEN.Wizard.Choose.Species"),
-  (wizard, source) => originStep(wizard, source, "background", "IMPROVED_CHARGEN.Wizard.Choose.Background"),
+  (wizard, source) => originStep(wizard, source, "race"),
+  (wizard, source) => originStep(wizard, source, "background"),
   classStep,
   // One for each class that casts spells. A character has at most as many classes as levels.
   ...Array.from({ length: MAX_LEVEL }, (_, index) => (wizard, source) => spellsStep(wizard, source, index)),
@@ -139,8 +177,17 @@ const STEPS = [
   shopStep,
   imageStep,
   colorStep,
-  (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED)
+  (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED),
+  reviewStep
 ];
+
+/** What the system's list says above the species, backgrounds or classes. */
+const HINTS = {
+  race: "IMPROVED_CHARGEN.Wizard.Choose.Species",
+  background: "IMPROVED_CHARGEN.Wizard.Choose.Background",
+  class: "IMPROVED_CHARGEN.Wizard.Choose.Class"
+};
+const hintFor = (type) => game.i18n.format(HINTS[type], placeOf(type));
 
 /** Go through the steps. Resolves to the finished character, or null if the user stopped. */
 async function runSteps(wizard, start) {
@@ -216,11 +263,11 @@ async function scoresStep(wizard, source) {
   return source;
 }
 
-async function originStep(wizard, source, type, hint) {
+async function originStep(wizard, source, type) {
   const onOpen = (app) => { wizard.app = app; };
   // Going back from the advancement window, or closing it, returns to the list, to choose something else.
   for (;;) {
-    const uuid = await chooseOrigin(type, game.i18n.localize(hint), onOpen, { chosen: wizard.chosen[type] });
+    const uuid = await chooseOrigin(type, hintFor(type), onOpen, { chosen: wizard.chosen[type] });
     if (!uuid || uuid === BACK) return uuid;
     wizard.chosen[type] = uuid;
     const result = await addOrigin(source, uuid, onOpen, { kept: wizard.kept });
@@ -233,7 +280,7 @@ async function classStep(wizard, source) {
   const onOpen = (app) => { wizard.app = app; };
   const choose = async (hint, chosen, others) => {
     const taken = others.map(({ cls }) => cls.identifier);
-    const uuid = await chooseOrigin("class", game.i18n.localize(hint), onOpen, { taken, chosen: chosen?.cls.uuid });
+    const uuid = await chooseOrigin("class", hint, onOpen, { taken, chosen: chosen?.cls.uuid });
     return typeof uuid === "string" ? fromUuid(uuid) : uuid;
   };
   const canSplit = wizard.level > 1 && wizard.options.multiclass;
@@ -247,7 +294,7 @@ async function classStep(wizard, source) {
   // Going back from a window, or closing it, returns to the one before it.
   for (;;) {
     if (choosing) {
-      const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.Class", classes[0], classes.slice(1));
+      const cls = await choose(hintFor("class"), classes[0], classes.slice(1));
       if (!cls || cls === BACK) return cls;
       if (classes.length) classes[0].cls = cls;
       else classes.push({ cls, levels: wizard.level });
@@ -269,7 +316,7 @@ async function splitLevels(wizard, classes, scores, shared, choose) {
     const index = app.choosing;
     if (index === null) return true;
     const others = classes.filter((entry, i) => i !== index);
-    const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.AnotherClass", classes[index], others);
+    const cls = await choose(game.i18n.localize("IMPROVED_CHARGEN.Wizard.Choose.AnotherClass"), classes[index], others);
     if (!cls || cls === BACK) continue;
     if (classes[index]) classes[index].cls = cls;
     else {
@@ -299,6 +346,8 @@ async function addClasses(wizard, source, classes, onOpen) {
 }
 
 async function spellsStep(wizard, source, index) {
+  // The classes may have changed since the last time.
+  if (index === 0) wizard.spellsLeft.clear();
   // Most of these steps are for classes the character doesn't have.
   if (source.items.filter((item) => item.type === "class").length <= index) return SKIPPED;
   const actor = new Actor.implementation(source);
@@ -308,6 +357,8 @@ async function spellsStep(wizard, source, index) {
   const app = wizard.app = new SpellsWindow(wizard, choices);
   const answer = await app.prompt();
   if (answer !== true) return answer;
+  if (app.left) wizard.spellsLeft.set(cls.name, app.left);
+  else wizard.spellsLeft.delete(cls.name);
   await addSpells(source, choices, app.chosen);
   return source;
 }
@@ -346,6 +397,12 @@ async function colorStep(wizard, source) {
   return answer === true ? source : answer;
 }
 
+async function reviewStep(wizard, source) {
+  const app = wizard.app = new ReviewWindow(wizard, source);
+  const answer = await app.prompt();
+  return answer === true ? source : answer;
+}
+
 async function save({ actor, preview, image }, source) {
   if (preview) return ui.notifications.info("IMPROVED_CHARGEN.Wizard.PreviewDone", { localize: true });
   if (!actor) return deliverCharacter(source, image);
@@ -356,5 +413,7 @@ async function save({ actor, preview, image }, source) {
     { isAdvancement: true, updateOptions: { diff: false, recursive: false } }
   );
   if (image) await deliverImage(actor, image);
+  // Whoever fills in a blank sheet of their own plays that character, unless they already have one.
+  if (!game.user.isGM && !game.user.character) await game.user.update({ character: actor.id });
   await actor.sheet.render({ force: true });
 }
