@@ -1,0 +1,65 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        {{#if lost}}<div class="improved-chargen-broken" role="alert"><p>{{lost}}</p></div>{{/if}}
+        <p>{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Hint"}}</p>
+        <div class="improved-chargen-equipment">
+          {{#each sections}}
+          <section data-section="{{index}}">
+            <h3><img class="gold-icon" src="{{img}}" alt=""> {{name}}</h3>
+            {{#if replaced}}
+            <p>{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Replaced"}}</p>
+            {{else}}
+            {{#each options}}
+            <div class="improved-chargen-gear{{#if checked}} chosen{{/if}}">
+              {{#if letter}}
+              <label>
+                <input type="radio" name="option-{{../index}}" value="{{id}}" {{#if checked}}checked{{/if}}>
+                <strong>{{letter}}</strong>
+                <span>{{#if rows}}{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Gear"}}{{else}}{{text}}{{/if}}</span>
+              </label>
+              {{else if isGold}}
+              <p>{{text}}</p>
+              {{/if}}
+              {{#if rows}}
+              <ul class="unlist">
+                {{#each rows}}
+                {{#if key}}
+                <li {{#if open}}class="open"{{/if}}>
+                  <select name="pick-{{key}}" data-key="{{key}}" aria-label="{{label}}">
+                    <option value="">{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Choose" type=label}}</option>
+                    {{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{text}}</option>{{/each}}
+                    {{#if proficient}}
+                    <optgroup label="{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Proficient"}}">
+                      {{#each proficient}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{text}}</option>{{/each}}
+                    </optgroup>
+                    <optgroup label="{{localize "IMPROVED_CHARGEN.Wizard.Equipment.NotProficient"}}">
+                      {{#each others}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{text}}</option>{{/each}}
+                    </optgroup>
+                    {{/if}}
+                  </select>
+                </li>
+                {{else}}
+                <li {{#if tooltip}}data-tooltip-html="{{tooltip}}" data-tooltip-class="dnd5e2 dnd5e-tooltip item-tooltip document-tooltip" data-tooltip-direction="RIGHT"{{/if}}>
+                  <img class="gold-icon" src="{{img}}" alt=""> {{text}}
+                </li>
+                {{/if}}
+                {{/each}}
+              </ul>
+              {{/if}}
+            </div>
+            {{/each}}
+            {{/if}}
+            {{#if missing}}<p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Equipment.Missing"}}</p>{{/if}}
+          </section>
+          {{/each}}
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    <button type="submit" {{#unless canFinish}}disabled{{/unless}}><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+  </nav>
+</div>

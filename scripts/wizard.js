@@ -5,6 +5,7 @@ import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
 import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
 import { ClassesWindow, describeNeeds, findUnmet, getScores, shareLevels } from "./classes.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
+import { EquipmentWindow, addEquipment, getEquipmentChoices } from "./equipment.js";
 import { ImageWindow } from "./character-image.js";
 import { deliverCharacter } from "./new-character.js";
 import { deliverImage } from "./image-files.js";
@@ -12,7 +13,7 @@ import { forgetRolls, restoreRolls } from "./rerolls.js";
 
 /**
  * The character creation wizard: name, ability scores, species, background,
- * classes, spells and an image, then the name again if the player left it for
+ * classes, spells, equipment and an image, then the name again if the player left it for
  * later. The character is plain data in memory until the last step, so stopping
  * leaves nothing behind but the ability score rolls.
  */
@@ -66,6 +67,9 @@ export async function startWizard({ actor = null, preview = false, options = nul
     kept: new Map(),
     // The chosen spells of each class, by its identifier.
     spells: new Map(),
+    // The equipment chosen for each class and background, by its UUID, and any gold rolled instead.
+    equipment: new Map(),
+    gold: new Map(),
     // The character's image as text, if the player adds one.
     image: null,
     // The original and the chosen part, if that image came from the editor.
@@ -121,6 +125,7 @@ const STEPS = [
   classStep,
   // One for each class that casts spells. A character has at most as many classes as levels.
   ...Array.from({ length: MAX_LEVEL }, (_, index) => (wizard, source) => spellsStep(wizard, source, index)),
+  equipmentStep,
   imageStep,
   (wizard, source) => (wizard.nameLater ? nameStep(wizard, source, true) : SKIPPED)
 ];
@@ -292,6 +297,17 @@ async function spellsStep(wizard, source, index) {
   const answer = await app.prompt();
   if (answer !== true) return answer;
   await addSpells(source, choices, app.chosen);
+  return source;
+}
+
+async function equipmentStep(wizard, source) {
+  const actor = new Actor.implementation(source);
+  const sections = await getEquipmentChoices(actor);
+  if (!sections) return SKIPPED;
+  const app = wizard.app = new EquipmentWindow(wizard, sections);
+  const answer = await app.prompt();
+  if (answer !== true) return answer;
+  await addEquipment(wizard, source, actor, sections);
   return source;
 }
 
