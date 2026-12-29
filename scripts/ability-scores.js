@@ -1,4 +1,5 @@
 import { ID, ABILITIES, DICE, METHODS } from "./constants.js";
+import { describeNeeds, findBroken } from "./classes.js";
 import { WizardWindow } from "./wizard-window.js";
 import { forgetRolls, rememberRolls, whyPoor } from "./rerolls.js";
 
@@ -77,6 +78,20 @@ export class AbilityScoresWindow extends WizardWindow {
     return Object.fromEntries(ABILITIES.map((key, index) => [key, scores[index]]));
   }
 
+  /** After going back, the chosen classes that these scores would rule out. */
+  #findBroken(scores) {
+    const { classes, raises, level, options } = this.#wizard;
+    if (level === 1 || !options.multiclass || classes.length < 2 || scores.includes(null)) return null;
+    const { classes: broken, abilities } = findBroken(classes, Object.fromEntries(
+      ABILITIES.map((key, index) => [key, scores[index] + raises[key]])
+    ));
+    if (!broken.length) return null;
+    return {
+      abilities,
+      notes: broken.map((cls) => game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.Broken", { class: cls.name, needs: describeNeeds(cls) }))
+    };
+  }
+
   async _prepareContext() {
     const { scores: state, options, preview } = this.#wizard;
     const methods = Object.keys(METHODS).filter((method) => options.methods[method]);
@@ -89,6 +104,7 @@ export class AbilityScoresWindow extends WizardWindow {
     this.#wizard.level = Math.clamp(this.#wizard.level, min, max);
     const { level } = this.#wizard;
     const scores = currentScores(this.#wizard);
+    const broken = this.#findBroken(scores);
     const left = POINTS - spent(state.points.scores);
     const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
     const downTheLine = inTurn(method, options);
@@ -126,6 +142,7 @@ export class AbilityScoresWindow extends WizardWindow {
         label: game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.RollNumber", { number: index + 1 }),
         placed: order.includes(index)
       })),
+      broken: broken?.notes,
       canFinish: scores.every((score) => score !== null),
       canAdjust: method === "points",
       abilities: ABILITIES.map((key, index) => {
@@ -134,6 +151,7 @@ export class AbilityScoresWindow extends WizardWindow {
           key,
           index,
           score,
+          broken: broken?.abilities.has(key),
           canRoll: downTheLine && !rolls[index],
           label: CONFIG.DND5E.abilities[key].label,
           modifier: score === null ? "" : signed.format(Math.floor((score - 10) / 2)),
@@ -173,8 +191,10 @@ export class AbilityScoresWindow extends WizardWindow {
     super._onChangeForm(formConfig, event);
     const { name, value, dataset } = event.target;
     const state = this.#wizard.scores;
-    if (name === "level") this.#wizard.level = Number(value);
-    else if (name === "method") {
+    if (name === "level") {
+      this.#wizard.level = Number(value);
+      this.render();
+    } else if (name === "method") {
       state.method = value;
       this.render();
     } else if (dataset.ability) {

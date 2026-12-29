@@ -32,6 +32,11 @@ export class NameWindow extends WizardWindow {
     return game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Name.${this.#last ? "SubtitleLast" : "Subtitle"}`);
   }
 
+  /** The first time, there is nothing before it. */
+  get canGoBack() {
+    return this.#last;
+  }
+
   async _prepareContext() {
     const { name, defaultName, preview } = this.#wizard;
     return { name, defaultName, preview, last: this.#last, canFinish: this.#last || !!name };

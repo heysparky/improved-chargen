@@ -68,18 +68,61 @@ export function findUnmet(classes, scores) {
   return classes.find(({ cls }) => pointsShort(cls, scores))?.cls;
 }
 
+/**
+ * Can the character have the class in this place of the list: yes ("met"), only
+ * after an increase ("later"), or no ("unmet")?
+ */
+function checkClass(classes, index, scores) {
+  if (classes.length === 1) return "met";
+  const short = pointsShort(classes[index].cls, scores);
+  if (!short) return "met";
+  // The starting class has to meet its needs only when the second one begins.
+  return short <= pointsToCome(classes.slice(0, Math.max(index, 1))) ? "later" : "unmet";
+}
+
+/** Which of these classes the character can't have with these scores, and the abilities that are too low for them. */
+export function findBroken(classes, scores) {
+  const broken = classes.filter((entry, index) => checkClass(classes, index, scores) === "unmet").map(({ cls }) => cls);
+  return {
+    classes: broken,
+    abilities: new Set(broken.flatMap((cls) => getNeeds(cls).abilities.filter((key) => scores[key] < NEEDED_SCORE)))
+  };
+}
+
+/**
+ * Fit the classes to the character's level, which may have changed since they were
+ * chosen. The first class takes up the difference, then the last ones give up levels.
+ * This changes the list. Returns whether several classes had to be changed.
+ */
+export function shareLevels(classes, level, canSplit) {
+  if (!classes.length || (classes.reduce((total, { levels }) => total + levels, 0) === level && (canSplit || classes.length === 1))) return false;
+  const hadSeveral = classes.length > 1;
+  // Every class needs a level.
+  classes.splice(canSplit ? level : 1);
+  const [first, ...others] = classes;
+  let left = level - 1;
+  others.forEach((entry, index) => {
+    entry.levels = Math.min(entry.levels, left - (others.length - 1 - index));
+    left -= entry.levels;
+  });
+  first.levels = left + 1;
+  return hadSeveral;
+}
+
 /** Choose how many levels to take in each class, and add or change classes. */
 export class ClassesWindow extends WizardWindow {
   /**
    * @param {object} wizard     The wizard in progress.
    * @param {object[]} classes  Each class and its levels, in order. The window changes this list.
    * @param {object} scores     From getScores, before any class is added.
+   * @param {boolean} shared    From shareLevels: did a new level change the list?
    */
-  constructor(wizard, classes, scores, options) {
+  constructor(wizard, classes, scores, shared, options) {
     super(options);
     this.#wizard = wizard;
     this.#classes = classes;
     this.#scores = scores;
+    this.#shared = shared;
   }
 
   static DEFAULT_OPTIONS = {
@@ -101,18 +144,10 @@ export class ClassesWindow extends WizardWindow {
   #wizard;
   #classes;
   #scores;
+  #shared;
 
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Classes.Subtitle");
-  }
-
-  /** Can the character have the class in this place: yes, only after an increase, or no? */
-  #check(index) {
-    if (this.#classes.length === 1) return "met";
-    const short = pointsShort(this.#classes[index].cls, this.#scores);
-    if (!short) return "met";
-    // The starting class has to meet its needs only when the second one begins.
-    return short <= pointsToCome(this.#classes.slice(0, Math.max(index, 1))) ? "later" : "unmet";
   }
 
   async _prepareContext() {
@@ -120,10 +155,11 @@ export class ClassesWindow extends WizardWindow {
     const { level, preview } = this.#wizard;
     // The first class has every level the others don't.
     const canTake = first.levels > 1;
-    const checks = this.#classes.map((entry, index) => this.#check(index));
+    const checks = this.#classes.map((entry, index) => checkClass(this.#classes, index, this.#scores));
     const notes = { later: "IMPROVED_CHARGEN.Wizard.Classes.NeedsLater", unmet: "IMPROVED_CHARGEN.Wizard.Classes.Needs" };
     return {
       preview,
+      shared: this.#shared,
       hint: game.i18n.format("IMPROVED_CHARGEN.Wizard.Classes.Hint", { level }),
       several: this.#classes.length > 1,
       canTake,

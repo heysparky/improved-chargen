@@ -1,4 +1,5 @@
 import { ID } from "./constants.js";
+import { BACK, addBackButton } from "./back-button.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -15,17 +16,22 @@ export class WizardWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     form: { handler: WizardWindow.#onSubmit }
   };
 
-  #finished = false;
+  #result = null;
 
   /** The line under the title. */
   get subtitle() {
     return "";
   }
 
-  /** Show the window. Resolves to true when the user finishes it, or false if they close it. */
+  /** Is there a step to go back to from here? */
+  get canGoBack() {
+    return true;
+  }
+
+  /** Show the window. Resolves to true when the user finishes it, BACK if they go back, or null if they close it. */
   prompt() {
     return new Promise((resolve, reject) => {
-      this.addEventListener("close", () => resolve(this.#finished), { once: true });
+      this.addEventListener("close", () => resolve(this.#result), { once: true });
       this.render({ force: true }).catch(reject);
     });
   }
@@ -39,9 +45,20 @@ export class WizardWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return frame;
   }
 
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    const nav = this.element.querySelector("nav");
+    if (this.canGoBack) addBackButton(nav, nav.firstElementChild, () => this.#goBack());
+  }
+
+  async #goBack() {
+    this.#result = BACK;
+    await this.close();
+  }
+
   /** Close the window and go on to the next step. */
   async finish() {
-    this.#finished = true;
+    this.#result = true;
     await this.close();
   }
 

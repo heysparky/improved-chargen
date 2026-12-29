@@ -235,13 +235,14 @@ export class SpellsWindow extends WizardWindow {
       return;
     }
     // After going back, the class or what it allows may have changed, so keep only what still fits.
-    const before = wizard.spells.get(choices.identifier) ?? [];
+    const before = wizard.spells.get(choices.identifier) ?? new Map();
     this.#chosen = new Map();
     wizard.spells.set(choices.identifier, this.#chosen);
     for (const [uuid, ready] of before) {
       this.#choose(uuid);
       if (ready) this.#prepare(uuid);
     }
+    this.#lost = [...before.keys()].filter((uuid) => !this.#chosen.has(uuid)).map((uuid) => fromUuidSync(uuid)?.name).filter(Boolean);
   }
 
   static DEFAULT_OPTIONS = {
@@ -258,12 +259,19 @@ export class SpellsWindow extends WizardWindow {
   #choices;
   /** The chosen spells by UUID, and whether each is marked as prepared in a spellbook. */
   #chosen;
+  /** The names of spells chosen before that the character can't have any more. */
+  #lost = [];
   /** The spell level the user is looking at, and where the list was after its button was clicked. */
   #level = null;
   #jumpedTo = null;
 
   get subtitle() {
     return game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Subtitle", { class: this.#choices.className });
+  }
+
+  /** Only the wizard has a step before this. */
+  get canGoBack() {
+    return !!this.#wizard;
   }
 
   get chosen() {
@@ -311,6 +319,9 @@ export class SpellsWindow extends WizardWindow {
     return {
       preview: this.#wizard?.preview,
       changing: !this.#wizard,
+      lost: this.#lost.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Spells", {
+        names: game.i18n.getListFormatter().format(this.#lost)
+      }),
       hint: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Hint", { class: className }),
       hasBook,
       counts: kinds.map((kind) => ({

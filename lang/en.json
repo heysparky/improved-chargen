@@ -8,6 +8,7 @@
     "Wizard": {
       "Title": "Create Character",
       "Next": "Next",
+      "Back": "Back",
       "Finish": "Finish",
       "PreviewNote": "This is a preview. Nothing is saved, and rolls stay out of chat.",
       "PreviewDone": "End of the preview. Nothing was saved.",
@@ -50,6 +51,7 @@
         "StartOver": "Clear all six and start over",
         "InChat": "Your rolls are in chat for the whole table",
         "ChatFlavor": "Ability scores: {method}",
+        "Broken": "{class} no longer fits: to multiclass, it needs {needs}.",
         "Raise": "Raise {ability}",
         "Lower": "Lower {ability}"
       },
@@ -57,7 +59,8 @@
         "Species": "Step 3 of 6: choose a species.",
         "Background": "Step 4 of 6: choose a background.",
         "Class": "Step 5 of 6: choose a class.",
-        "AnotherClass": "Choose another class."
+        "AnotherClass": "Choose another class.",
+        "Kept": "{name} is still selected, with the choices you made for it."
       },
       "Classes": {
         "Subtitle": "Classes • Step 5 of 6",
@@ -73,6 +76,15 @@
         "Needs": "To multiclass, this needs {needs}.",
         "NeedsLater": "To multiclass, this needs {needs}. Raise it with an ability score increase from an earlier class.",
         "NotMet": "Multiclassing with {class} needs {needs}, and the choices you made don't reach that. Choose different increases or classes."
+      },
+      "Lost": {
+        "Levels": "Your character's level changed, so the levels were shared out again. Check them before you go on.",
+        "Twice": "You now have {names} from an earlier step, so choose something else here.",
+        "NotProficient": "You no longer have the proficiency this needs: {names}. Choose something else here.",
+        "Increases": "Not all of the points you added before fit any more: {names}. Check your points here.",
+        "Feat": "{name} no longer fits, so choose something else here. {problems}",
+        "Spells": "Your character can't have these spells any more, so they were removed: {names}.",
+        "Unknown": "Your earlier choice here could not be brought back, so choose again."
       },
       "Customize": {
         "Label": "Customize",

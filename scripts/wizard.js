@@ -1,8 +1,9 @@
 import { ID, MAX_LEVEL } from "./constants.js";
+import { BACK } from "./back-button.js";
 import { NameWindow } from "./name.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
 import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
-import { ClassesWindow, describeNeeds, findUnmet, getScores } from "./classes.js";
+import { ClassesWindow, describeNeeds, findUnmet, getScores, shareLevels } from "./classes.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { ImageWindow } from "./character-image.js";
 import { deliverCharacter } from "./new-character.js";
@@ -55,6 +56,14 @@ export async function startWizard({ actor = null, preview = false, options = nul
     // Kept within the GM's range by the scores window.
     level: 1,
     scores: newScoreState(),
+    // The scores the player last left that step with, and what species and background then added to them.
+    baseScores: null,
+    raises: null,
+    // What the player chose in the system's windows, so that going back loses none of it: the species
+    // and background, each class with its levels, and the choices that came with every one of them.
+    chosen: {},
+    classes: [],
+    kept: new Map(),
     // The chosen spells of each class, by its identifier.
     spells: new Map(),
     // The character's image as text, if the player adds one.
@@ -103,7 +112,7 @@ function startingData({ actor, defaultName }) {
 /** What a step returns when this character has nothing to choose in it. */
 const SKIPPED = Symbol("skipped");
 
-// Each step returns the character's new data, SKIPPED, or null if the user closed its window.
+// Each step returns the character's new data, SKIPPED, BACK, or null if the user closed its window.
 const STEPS = [
   nameStep,
   scoresStep,
@@ -121,6 +130,11 @@ async function runSteps(wizard, start) {
   // What the character was before each step, so that a step can be done again.
   const before = [start];
   const skipped = new Set();
+  // A skipped step would only send the user forward again.
+  const stepBefore = (step) => {
+    do step--; while (skipped.has(step));
+    return step;
+  };
   for (let step = 0; step < STEPS.length;) {
     let result;
     try {
@@ -136,14 +150,14 @@ async function runSteps(wizard, start) {
       skipped.add(step);
       before[step + 1] = before[step];
       step++;
-    } else if (result) {
+    } else if (result === BACK) step = stepBefore(step);
+    else if (result) {
       skipped.delete(step);
       before[++step] = result;
     } else {
       const answer = await askToStop(wizard, step);
       if (answer === "stop") return null;
-      // A skipped step would only send the user forward again.
-      if (answer === "back") do step--; while (skipped.has(step));
+      if (answer === "back") step = stepBefore(step);
     }
   }
   return before[STEPS.length];
@@ -169,7 +183,8 @@ async function askToStop(wizard, step) {
 
 async function nameStep(wizard, source, last = false) {
   const app = wizard.app = new NameWindow(wizard, { last });
-  if (!await app.prompt()) return null;
+  const answer = await app.prompt();
+  if (answer !== true) return answer;
   if (!last) wizard.nameLater = app.later;
   source.name = wizard.name || wizard.defaultName;
   return source;
@@ -177,18 +192,21 @@ async function nameStep(wizard, source, last = false) {
 
 async function scoresStep(wizard, source) {
   const app = wizard.app = new AbilityScoresWindow(wizard);
-  if (!await app.prompt()) return null;
+  const answer = await app.prompt();
+  if (answer !== true) return answer;
+  wizard.baseScores = app.scores;
   for (const [key, score] of Object.entries(app.scores)) source.system.abilities[key].value = score;
   return source;
 }
 
 async function originStep(wizard, source, type, hint) {
   const onOpen = (app) => { wizard.app = app; };
-  // Closing the advancement window goes back to the list, to choose something else.
+  // Going back from the advancement window, or closing it, returns to the list, to choose something else.
   for (;;) {
-    const uuid = await chooseOrigin(type, game.i18n.localize(hint), onOpen);
-    if (!uuid) return null;
-    const result = await addOrigin(source, uuid, onOpen);
+    const uuid = await chooseOrigin(type, game.i18n.localize(hint), onOpen, { chosen: wizard.chosen[type] });
+    if (!uuid || uuid === BACK) return uuid;
+    wizard.chosen[type] = uuid;
+    const result = await addOrigin(source, uuid, onOpen, { kept: wizard.kept });
     if (result) return result;
   }
 }
@@ -196,34 +214,46 @@ async function originStep(wizard, source, type, hint) {
 /** Choose a class and, if the GM allows it, more classes to share the character's levels. */
 async function classStep(wizard, source) {
   const onOpen = (app) => { wizard.app = app; };
-  const choose = async (hint, others = []) => {
-    const uuid = await chooseOrigin("class", game.i18n.localize(hint), onOpen, others.map(({ cls }) => cls.identifier));
-    return uuid && fromUuid(uuid);
+  const choose = async (hint, chosen, others) => {
+    const taken = others.map(({ cls }) => cls.identifier);
+    const uuid = await chooseOrigin("class", game.i18n.localize(hint), onOpen, { taken, chosen: chosen?.cls.uuid });
+    return typeof uuid === "string" ? fromUuid(uuid) : uuid;
   };
   const canSplit = wizard.level > 1 && wizard.options.multiclass;
-  // Closing a window goes back to the one before it.
+  // What the earlier steps add, so the scores window can tell when a lower score would rule out a class.
+  const scores = getScores(source);
+  wizard.raises = Object.fromEntries(Object.entries(scores).map(([key, score]) => [key, score - wizard.baseScores[key]]));
+  const { classes } = wizard;
+  const shared = shareLevels(classes, wizard.level, canSplit);
+  // Someone who comes back with several classes sees them all at once, with any that no longer fit.
+  let choosing = classes.length < 2;
+  // Going back from a window, or closing it, returns to the one before it.
   for (;;) {
-    const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.Class");
-    if (!cls) return null;
-    const classes = [{ cls, levels: wizard.level }];
+    if (choosing) {
+      const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.Class", classes[0], classes.slice(1));
+      if (!cls || cls === BACK) return cls;
+      if (classes.length) classes[0].cls = cls;
+      else classes.push({ cls, levels: wizard.level });
+    }
+    choosing = true;
     do {
-      if (canSplit && !await splitLevels(wizard, source, classes, choose)) break;
+      if (canSplit && !await splitLevels(wizard, classes, scores, shared, choose)) break;
       const result = await addClasses(wizard, source, classes, onOpen);
       if (result) return result;
     } while (canSplit);
   }
 }
 
-/** Let the player divide the levels between classes. Resolves to false if they close the window. */
-async function splitLevels(wizard, source, classes, choose) {
-  const scores = getScores(source);
+/** Let the player divide the levels between classes. Resolves to false if they go back or close the window. */
+async function splitLevels(wizard, classes, scores, shared, choose) {
   for (;;) {
-    const app = wizard.app = new ClassesWindow(wizard, classes, scores);
-    if (!await app.prompt()) return false;
+    const app = wizard.app = new ClassesWindow(wizard, classes, scores, shared);
+    if (await app.prompt() !== true) return false;
     const index = app.choosing;
     if (index === null) return true;
-    const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.AnotherClass", classes.filter((entry, i) => i !== index));
-    if (!cls) continue;
+    const others = classes.filter((entry, i) => i !== index);
+    const cls = await choose("IMPROVED_CHARGEN.Wizard.Choose.AnotherClass", classes[index], others);
+    if (!cls || cls === BACK) continue;
     if (classes[index]) classes[index].cls = cls;
     else {
       classes[0].levels--;
@@ -232,7 +262,7 @@ async function splitLevels(wizard, source, classes, choose) {
   }
 }
 
-/** Add the classes in order, each with all of its levels. Null if the player stopped, or can't have one of them after all. */
+/** Add the classes in order, each with all of its levels. Null if the player went back, or can't have one of them after all. */
 async function addClasses(wizard, source, classes, onOpen) {
   let result = source;
   for (const [index, { cls, levels }] of classes.entries()) {
@@ -245,7 +275,7 @@ async function addClasses(wizard, source, classes, onOpen) {
       return null;
     }
     // Above level 1, all the steps would be dozens of pages.
-    result = await addOrigin(result, cls.uuid, onOpen, { levels, onlyChoices: wizard.level > 1 });
+    result = await addOrigin(result, cls.uuid, onOpen, { levels, onlyChoices: wizard.level > 1, kept: wizard.kept });
     if (!result) return null;
   }
   return result;
@@ -259,14 +289,16 @@ async function spellsStep(wizard, source, index) {
   const choices = cls && await getSpellChoices(actor, cls);
   if (!choices) return SKIPPED;
   const app = wizard.app = new SpellsWindow(wizard, choices);
-  if (!await app.prompt()) return null;
+  const answer = await app.prompt();
+  if (answer !== true) return answer;
   await addSpells(source, choices, app.chosen);
   return source;
 }
 
 async function imageStep(wizard, source) {
   const app = wizard.app = new ImageWindow(wizard);
-  return await app.prompt() ? source : null;
+  const answer = await app.prompt();
+  return answer === true ? source : answer;
 }
 
 async function save({ actor, preview, image }, source) {

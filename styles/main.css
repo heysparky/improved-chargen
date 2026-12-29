@@ -44,6 +44,28 @@
   text-align: center;
 }
 
+/* What going back has broken. Also shown in the system's own advancement windows. */
+.improved-chargen-broken {
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--color-level-error) 15%, transparent);
+  border: 1px solid var(--color-level-error);
+  border-radius: 5px;
+}
+
+.improved-chargen-broken p {
+  margin: 0;
+}
+
+.improved-chargen-broken p + p {
+  margin-block-start: 0.25rem;
+}
+
+.improved-chargen-wizard .ability-scores li.improved-chargen-too-low {
+  outline: 2px solid var(--color-level-error);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
 .improved-chargen-wizard [data-action="startOver"] {
   width: 100%;
 }
@@ -229,7 +251,11 @@
   color: var(--color-text-secondary);
 }
 
-.improved-chargen-wizard .improved-chargen-classes p.unmet {
+.improved-chargen-wizard .improved-chargen-classes li.unmet {
+  border: 2px solid var(--color-level-error);
+}
+
+.improved-chargen-wizard .improved-chargen-classes li.unmet p {
   color: var(--color-level-error);
 }
 
