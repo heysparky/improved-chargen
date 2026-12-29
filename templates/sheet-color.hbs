@@ -6,37 +6,35 @@
         <div class="improved-chargen-color">
           <p class="improved-chargen-color-question">{{localize "IMPROVED_CHARGEN.Wizard.Color.Question"}}</p>
           <p>{{localize "IMPROVED_CHARGEN.Wizard.Color.Explain"}}</p>
-          {{!-- The system's own classes, so its styles draw this like the real sheet. --}}
-          <div class="improved-chargen-color-preview" role="img" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Color.Preview"}}">
-            <div class="application dnd5e2 sheet actor character" inert>
-              <div class="window-content">
-                <div class="sheet-header">
-                  <div class="left">
-                    <div class="document-name">{{name}}</div>
-                    <div class="class roboto-upper">{{classes}}</div>
-                  </div>
-                </div>
-                <div class="sheet-body">
-                  <div class="main-content">
-                    <div class="sidebar">
-                      <div class="card">
-                        <div class="portrait"><img src="{{portrait}}" alt=""></div>
+          <div class="improved-chargen-color-choices" role="radiogroup" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Color.Choice"}}">
+            {{#each choices}}
+            <label class="improved-chargen-color-choice" data-choice="{{value}}">
+              {{!-- The system's own classes, so its styles draw this like the real sheet. --}}
+              <div class="improved-chargen-color-preview" aria-hidden="true">
+                <div class="application dnd5e2 sheet actor character" inert>
+                  <div class="window-content">
+                    <div class="sheet-header">
+                      <div class="left">
+                        <div class="document-name">{{@root.name}}</div>
+                        <div class="class roboto-upper">{{@root.classes}}</div>
+                      </div>
+                    </div>
+                    <div class="sheet-body">
+                      <div class="main-content">
+                        <div class="sidebar">
+                          <div class="card">
+                            <div class="portrait"><img src="{{@root.portrait}}" alt=""></div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="improved-chargen-color-choice">{{localize "IMPROVED_CHARGEN.Wizard.Color.Choice"}}</label>
-            <div class="form-fields">
-              <select id="improved-chargen-color-choice" name="choice">
-                {{#each choices}}
-                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>
-                {{/each}}
-              </select>
-            </div>
+              <span class="improved-chargen-color-label"><input type="radio" name="choice" value="{{value}}" {{#if selected}}checked{{/if}}> {{localize label}}</span>
+              <span class="hint">{{localize hint}}</span>
+            </label>
+            {{/each}}
           </div>
           <div class="improved-chargen-color-custom">
             <div class="form-group">
@@ -45,7 +43,7 @@
                 <color-picker name="custom" value="{{custom}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Color.Custom"}}"></color-picker>
               </div>
             </div>
-            <p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Color.CustomHint"}}</p>
+            <p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Color.PickHint"}}</p>
           </div>
           <p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Color.Later"}}</p>
         </div>

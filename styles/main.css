@@ -842,13 +842,44 @@ p.improved-chargen-create {
   gap: 0.5rem;
 }
 
-/* The top left corner of a character sheet at two thirds of its size. The sheet itself is cut off here. */
+/* The choices, each a card with a corner of the sheet. */
+.improved-chargen-wizard .improved-chargen-color-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.improved-chargen-wizard .improved-chargen-color-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.improved-chargen-wizard .improved-chargen-color-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: bold;
+}
+
+.improved-chargen-wizard .improved-chargen-color-label input {
+  flex: none;
+  margin: 0;
+}
+
+/* The top left corner of a character sheet at under half its size. The rest of the sheet is cut off here. */
 .improved-chargen-wizard .improved-chargen-color-preview {
   position: relative;
-  height: 15rem;
+  height: 9.5rem;
   overflow: hidden;
-  border: 1px solid var(--dnd5e-color-gold);
   border-radius: 5px;
+  outline: 1px solid var(--dnd5e-color-gold);
+}
+
+.improved-chargen-wizard .improved-chargen-color-choice:has(:checked) .improved-chargen-color-preview {
+  outline-width: 3px;
+  box-shadow: 0 0 10px var(--dnd5e-color-gold);
 }
 
 .improved-chargen-wizard .improved-chargen-color-preview > .application {
@@ -856,7 +887,7 @@ p.improved-chargen-create {
   inset: 0 auto auto 0;
   width: 800px;
   height: 700px;
-  transform: scale(0.67);
+  transform: scale(0.42);
   transform-origin: top left;
 }
 

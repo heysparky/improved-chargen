@@ -1,8 +1,8 @@
 import { ID } from "./constants.js";
 
 const CLASS = `${ID}-sheet-color`;
-/** The red of the system's art, which a player's own color starts from. */
-const RED = "#c8202a";
+/** What a user's own color is until they pick one. Not red, so that it looks different from the system's. */
+const FIRST_CUSTOM = "#8a4fd0";
 
 /** What a user can choose, in the order they see it. */
 export const COLOR_CHOICES = {
@@ -30,7 +30,7 @@ export function registerSheetColor() {
     hint: "IMPROVED_CHARGEN.Setting.SheetCustomColor.Hint",
     scope: "user",
     config: true,
-    type: new foundry.data.fields.ColorField({ required: true, nullable: false, initial: RED }),
+    type: new foundry.data.fields.ColorField({ required: true, nullable: false, initial: FIRST_CUSTOM }),
     onChange: recolorSheets
   });
 }

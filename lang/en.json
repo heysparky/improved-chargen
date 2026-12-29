@@ -184,11 +184,13 @@
       "Color": {
         "Subtitle": "Sheet color • Step 8 of 8",
         "Question": "What color should your sheet's art be?",
-        "Explain": "This is the top corner of your character sheet. Your choice changes the color of the skull behind the name, and nothing else.",
+        "Explain": "Each picture is the top corner of your character sheet. Your choice changes the color of the skull behind the name, and nothing else. Click the one you like.",
         "Choice": "Art color",
+        "SystemHint": "The original art.",
+        "PlayerHint": "The color you have in Foundry's list of players.",
+        "CustomHint": "Any color you like. Pick it below once you choose this.",
         "Custom": "My own color",
-        "CustomHint": "Click the colored square to pick a color, or type its code.",
-        "Preview": "The top corner of the character sheet, in the chosen color",
+        "PickHint": "Click the colored square to pick a color, or type its code.",
         "Later": "It applies to every character sheet you open, and only you see it. You can change it any time in Configure Settings, under Improved Chargen."
       },
       "Stop": {
