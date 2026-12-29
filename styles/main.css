@@ -784,3 +784,32 @@ p.improved-chargen-create {
   margin: 0.5rem 0;
   text-align: center;
 }
+
+/*
+ * The art at the top of the D&D character sheet, in the color its user chose (scripts/sheet-color.js).
+ * Blending keeps the picture's light and dark, and takes only the hue from the color.
+ * The scopes are the system's own way of telling a sheet's theme, because each theme has its own picture.
+ * `.application` lets this win over the older copy in Session Bookends, if both are on.
+ */
+@scope (.theme-dark) to (.themed) {
+  .application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color,
+  :scope.application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color {
+    .window-content::before {
+      background-color: var(--improved-chargen-sheet-color);
+      background-blend-mode: luminosity;
+      /* The red in the picture has a lightness of about 0.35, so this brings it to the color's own. */
+      filter: brightness(max(0.6, var(--improved-chargen-sheet-color-light) / 0.35));
+    }
+  }
+}
+
+/* The system's high contrast mode has no picture here, so its plain red stays. */
+@scope (.theme-light:not(.dnd5e-flag-high-contrast, .dnd5e-flag-high-contrast *)) to (.themed) {
+  .application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color,
+  :scope.application.dnd5e2.sheet.actor.character.improved-chargen-sheet-color {
+    .sheet-header {
+      background-color: var(--improved-chargen-sheet-color);
+      background-blend-mode: luminosity;
+    }
+  }
+}

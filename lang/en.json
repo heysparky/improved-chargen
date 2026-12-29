@@ -3,7 +3,18 @@
     "Setting": {
       "Name": "Character creation",
       "Label": "Character Creation Options",
-      "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, whether they can customize backgrounds, and what equipment they can buy."
+      "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, whether they can customize backgrounds, and what equipment they can buy.",
+      "SheetColor": {
+        "Name": "Character sheet art color",
+        "Hint": "Changes the red art at the top of the character sheets you open. Only you see your choice.",
+        "System": "D&D red",
+        "Player": "Player color",
+        "Custom": "My own color"
+      },
+      "SheetCustomColor": {
+        "Name": "My own art color",
+        "Hint": "Used when the setting above is on \"My own color\"."
+      }
     },
     "Wizard": {
       "Title": "Create Character",
