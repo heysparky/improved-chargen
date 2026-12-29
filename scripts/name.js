@@ -28,8 +28,13 @@ export class NameWindow extends WizardWindow {
   /** Is this the second time, at the end? */
   #last;
 
+  /** The second time, it is an extra and has no number. */
+  get step() {
+    return this.#last ? null : "name";
+  }
+
   get subtitle() {
-    return game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Name.${this.#last ? "SubtitleLast" : "Subtitle"}`);
+    return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Name.Subtitle");
   }
 
   /** The first time, there is nothing before it. */

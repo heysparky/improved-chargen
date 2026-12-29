@@ -1,5 +1,5 @@
 import { ID, TEMPLATES } from "./scripts/constants.js";
-import { onAbilityScoreFlow, onHitPointRoll, refreshWizard, startWizard } from "./scripts/wizard.js";
+import { onAbilityScoreFlow, onHitPointFlow, onHitPointRoll, onHitPointsRolled, refreshWizard, startWizard } from "./scripts/wizard.js";
 import { addActorsTabButton, addSheetButton, addSpellsButton } from "./scripts/wizard-buttons.js";
 import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
@@ -62,4 +62,6 @@ Hooks.on("renderCharacterActorSheet", addSpellsButton);
 Hooks.on("renderCharacterActorSheet", colorSheet);
 Hooks.on("renderSettingsConfig", toggleCustomSetting);
 Hooks.on("renderAbilityScoreImprovementFlow", onAbilityScoreFlow);
+Hooks.on("renderHitPointsFlow", onHitPointFlow);
 Hooks.on("dnd5e.preRollClassHitPoints", onHitPointRoll);
+Hooks.on("dnd5e.rollClassHitPoints", onHitPointsRolled);

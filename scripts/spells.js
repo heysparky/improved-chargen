@@ -265,6 +265,10 @@ export class SpellsWindow extends WizardWindow {
   #level = null;
   #jumpedTo = null;
 
+  get step() {
+    return this.#wizard ? "class" : null;
+  }
+
   get subtitle() {
     return game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Subtitle", { class: this.#choices.className });
   }
@@ -276,6 +280,13 @@ export class SpellsWindow extends WizardWindow {
 
   get chosen() {
     return this.#chosen;
+  }
+
+  /** What the character can't have any more, in words. Empty if that is nothing. */
+  get lost() {
+    return this.#lost.length ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Spells", {
+      names: game.i18n.getListFormatter().format(this.#lost)
+    }) : "";
   }
 
   #find(uuid) {
@@ -290,6 +301,20 @@ export class SpellsWindow extends WizardWindow {
       spells: levels.length - cantrips,
       prepared: [...this.#chosen.values()].filter(Boolean).length
     };
+  }
+
+  /** What the player could still choose, in words, such as "2 cantrips and 1 spell". Empty if that is nothing. */
+  get left() {
+    const { limits } = this.#choices;
+    const count = this.#count();
+    const plurals = new Intl.PluralRules(game.i18n.lang);
+    const parts = Object.keys(limits).filter((kind) => limits[kind] > count[kind]).map((kind) => {
+      const left = limits[kind] - count[kind];
+      const key = `IMPROVED_CHARGEN.Wizard.Spells.Left.${kind}`;
+      const form = game.i18n.has(`${key}.${plurals.select(left)}`) ? plurals.select(left) : "other";
+      return game.i18n.format(`${key}.${form}`, { count: left });
+    });
+    return game.i18n.getListFormatter().format(parts);
   }
 
   #isFull(kind) {
@@ -319,11 +344,10 @@ export class SpellsWindow extends WizardWindow {
     return {
       preview: this.#wizard?.preview,
       changing: !this.#wizard,
-      lost: this.#lost.length && game.i18n.format("IMPROVED_CHARGEN.Wizard.Lost.Spells", {
-        names: game.i18n.getListFormatter().format(this.#lost)
-      }),
+      lost: this.lost,
       hint: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Hint", { class: className }),
       hasBook,
+      left: this.left && game.i18n.format("IMPROVED_CHARGEN.Wizard.StillOpen", { choices: this.left }),
       counts: kinds.map((kind) => ({
         label: labels[kind],
         text: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Count", { count: count[kind], limit: limits[kind] }),

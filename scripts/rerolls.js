@@ -2,10 +2,12 @@ import { ID, ABILITIES } from "./constants.js";
 
 /**
  * When a player may roll again, and remembering what they rolled. The GM sets
- * the limits for each method.
+ * the limits for each method of rolling ability scores. Gold and hit points are
+ * rolled once.
  */
 
 const FLAG = "scoreRolls";
+const OTHER_FLAG = "otherRolls";
 
 /**
  * The limits to start with, which the 3.5 rules recommend for each method's
@@ -71,11 +73,21 @@ export function chancePoor(dice, { modifiers, best }) {
   return total;
 }
 
-// GMs may roll as they like, and a preview leaves nothing behind.
+/** Does the first roll count? GMs may roll as they like, but a preview shows them what players get. */
+export const isBound = ({ preview }) => preview || !game.user.isGM;
+
+// A preview leaves nothing behind.
 const remembers = (preview) => !preview && !game.user.isGM;
 
 /** Put back the rolls of a character this player started and didn't finish. */
-export function restoreRolls({ scores, preview }) {
+export function restoreRolls(wizard) {
+  const { scores, preview } = wizard;
+  const others = remembers(preview) && game.user.getFlag(ID, OTHER_FLAG);
+  if (others) {
+    const { gold, hitPoints } = JSON.parse(others);
+    wizard.gold = new Map(gold);
+    wizard.hitPoints = new Map(hitPoints);
+  }
   const saved = remembers(preview) && game.user.getFlag(ID, FLAG);
   if (!saved) return;
   const { method, rolls } = JSON.parse(saved);
@@ -89,10 +101,22 @@ export async function rememberRolls({ preview }, method, rolls) {
   if (remembers(preview)) await game.user.setFlag(ID, FLAG, JSON.stringify({ method, rolls }));
 }
 
-/** Forget the rolls, once they are cleared or their character is finished. */
-export async function forgetRolls() {
+/** Remember the gold and hit points rolled so far, for the same reason. */
+export async function rememberOtherRolls({ preview, gold, hitPoints }) {
+  // As text, because the keys have dots, which Foundry would read as paths.
+  if (remembers(preview)) await game.user.setFlag(ID, OTHER_FLAG, JSON.stringify({ gold: [...gold], hitPoints: [...hitPoints] }));
+}
+
+/** Forget the ability scores, to roll them again. */
+export async function forgetScores() {
   if (game.user.getFlag(ID, FLAG)) await game.user.unsetFlag(ID, FLAG);
 }
 
+/** Forget every roll, once the character is finished. */
+export async function forgetRolls() {
+  await forgetScores();
+  if (game.user.getFlag(ID, OTHER_FLAG)) await game.user.unsetFlag(ID, OTHER_FLAG);
+}
+
 /** Is this change to a user only about their rolls? */
-export const isRollChange = (changes) => Object.keys(changes).every((key) => key.endsWith(FLAG));
+export const isRollChange = (changes) => Object.keys(changes).every((key) => [FLAG, OTHER_FLAG].some((flag) => key.endsWith(flag)));

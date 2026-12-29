@@ -1,7 +1,7 @@
 import { ID, ABILITIES, DICE, METHODS } from "./constants.js";
 import { describeNeeds, findBroken } from "./classes.js";
 import { WizardWindow } from "./wizard-window.js";
-import { forgetRolls, rememberRolls, whyPoor } from "./rerolls.js";
+import { forgetScores, rememberRolls, whyPoor } from "./rerolls.js";
 
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 const POINTS = 27;
@@ -83,6 +83,10 @@ export class AbilityScoresWindow extends WizardWindow {
   #pending = new Set();
   /** What the window says about broken choices now. */
   #brokenShown = "";
+
+  get step() {
+    return "scores";
+  }
 
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Scores.Subtitle");
@@ -297,7 +301,7 @@ export class AbilityScoresWindow extends WizardWindow {
     if (!state[method].rolls || !whyPoor(state[method].rolls, options.rerolls[method])) return;
     state[method] = newScoreState()[method];
     await this.render();
-    if (!preview) await forgetRolls();
+    if (!preview) await forgetScores();
   }
 
   /** Everyone sees every roll, so rolling again is no secret. */

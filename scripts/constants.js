@@ -28,6 +28,15 @@ export const SHOP_KINDS = {
 /** How many d6 each rolling method rolls for one score. The best three count. */
 export const DICE = { best3: 4, order3: 3 };
 
+/**
+ * The steps players see, in order. Spells belong to the class step, and the shop to
+ * the equipment step, so the numbers are the same for every character.
+ */
+const STEPS = ["name", "scores", "race", "background", "class", "equipment", "image", "color", "review"];
+
+/** Where a step is in the wizard, such as { step: 2, total: 9 }. */
+export const placeOf = (step) => ({ step: STEPS.indexOf(step) + 1, total: STEPS.length });
+
 /** Every template, loaded with the scripts so that the two always match. */
-export const TEMPLATES = ["name", "ability-scores", "score-rolls", "classes", "spells", "equipment", "shop", "character-image", "sheet-color", "wizard-options"]
+export const TEMPLATES = ["name", "ability-scores", "score-rolls", "classes", "spells", "equipment", "shop", "character-image", "sheet-color", "review", "wizard-options"]
   .map((name) => `modules/${ID}/templates/${name}.hbs`);

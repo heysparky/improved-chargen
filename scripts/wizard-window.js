@@ -1,4 +1,4 @@
-import { ID } from "./constants.js";
+import { ID, placeOf } from "./constants.js";
 import { BACK, addBackButton } from "./back-button.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -18,7 +18,12 @@ export class WizardWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #result = null;
 
-  /** The line under the title. */
+  /** Which of the wizard's steps this is, or null outside the wizard. */
+  get step() {
+    return null;
+  }
+
+  /** What this window is about. */
   get subtitle() {
     return "";
   }
@@ -40,7 +45,9 @@ export class WizardWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const frame = await super._renderFrame(options);
     const subtitle = document.createElement("h2");
     subtitle.className = "window-subtitle";
-    subtitle.textContent = this.subtitle;
+    subtitle.textContent = this.step
+      ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Subtitle", { subtitle: this.subtitle, ...placeOf(this.step) })
+      : this.subtitle;
     frame.querySelector(".window-title").after(subtitle);
     return frame;
   }

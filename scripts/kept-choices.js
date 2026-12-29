@@ -13,7 +13,7 @@ export const originalLocks = new WeakMap();
 const canKeep = (flow) => flow instanceof dnd5e.applications.advancement.AdvancementFlowV2;
 
 /** The same page of the same item, in any window. */
-const pageKey = ({ item, advancement, level }) => (
+export const pageKey = ({ item, advancement, level }) => (
   [item._stats.compendiumSource ?? item.getFlag("dnd5e", "sourceId"), advancement.id, level].join("|")
 );
 
@@ -34,11 +34,12 @@ export async function takeChoices(manager) {
     if (!canKeep(flow)) continue;
     const data = index > reached ? flow.retainedData : await undo(flow);
     manager.clone.reset();
-    if (!data) continue;
+    // A page the player saw and left open is noted too, so that jumping to another one can pass it by.
+    if (!data && index > reached) continue;
     choices.unshift({
       key: pageKey(flow),
       parentIds: parentIds(flow),
-      data,
+      data: data ?? null,
       // Did the player open every ability for this background?
       isOpen: originalLocks.has(flow) && !flow.advancement.configuration.locked.size
     });
@@ -56,30 +57,41 @@ async function undo({ advancement, level }) {
 
 /**
  * Give the pages of a new window their earlier choices, each just before it is first shown.
- * @param {object[]} choices  From takeChoices. Those given back are removed from this list.
+ * @param {object[]} choices      From takeChoices. Those given back are removed from this list.
+ * @param {object|null} jump       What the player jumped to, if anything. Its page is shown, and other pages they have
+ *                                 seen are filled in again without showing them.
+ * @param {Function} onLost        Called with what a page that isn't shown could not get back, in words.
  */
 export class ChoiceKeeper {
-  constructor(choices) {
+  constructor(choices, jump = null, onLost = null) {
     this.#choices = choices;
+    this.#jump = jump;
+    this.#onLost = onLost;
   }
 
   #choices;
+  #jump;
+  #onLost;
   #seen = new WeakSet();
   /** What could not be given back on each page, in words. */
   #lost = new WeakMap();
 
   /** Prepare a page that is about to be shown. */
-  prepare(flow) {
+  prepare(step) {
+    const { flow } = step;
     if (!canKeep(flow) || this.#seen.has(flow)) return;
     this.#seen.add(flow);
     const { advancement } = flow;
     const { restore } = advancement;
     // The system calls this for a page that has earlier choices, here and after its Previous button.
-    advancement.restore = (level, data) => this.#restore(flow, restore, level, data);
+    advancement.restore = (level, data) => this.#restore(step, restore, level, data);
 
     const index = this.#choices.findIndex(({ key }) => key === pageKey(flow));
     if (index < 0) return;
-    const [{ data, parentIds: before, isOpen }] = this.#choices.splice(index, 1);
+    const [{ key, data, parentIds: before, isOpen }] = this.#choices.splice(index, 1);
+    // The system applies steps like this by itself, and goes on to the next.
+    if (this.#jump && key !== this.#jump.page) Object.assign(step, { type: "restore", automatic: true });
+    if (!data) return;
     if (isOpen) {
       originalLocks.set(flow, [...advancement.configuration.locked]);
       advancement.updateSource({ "configuration.locked": [] });
@@ -94,15 +106,16 @@ export class ChoiceKeeper {
     return this.#lost.get(flow) ?? [];
   }
 
-  async #restore(flow, restore, level, data) {
+  async #restore(step, restore, level, data) {
+    const { flow } = step;
     const { advancement } = flow;
     const lost = [];
     this.#lost.set(flow, lost);
     try {
-      const possible = await dropImpossible(advancement, level, data, lost);
-      if (!possible) return await advancement.apply(level, {}, { initial: true });
-      const wanted = { ...possible.assignments };
-      await restore.call(advancement, level, possible);
+      const possible = data && await dropImpossible(advancement, level, data, lost);
+      const wanted = { ...possible?.assignments };
+      if (possible) await restore.call(advancement, level, possible);
+      else await advancement.apply(level, {}, { initial: true });
       const missing = Object.keys(wanted).filter((key) => (advancement.value.assignments?.[key] ?? 0) < wanted[key]);
       if (missing.length) lost.push(describe("Increases", missing.map((key) => CONFIG.DND5E.abilities[key].label)));
     } catch (error) {
@@ -111,6 +124,7 @@ export class ChoiceKeeper {
       if (!isExpected) console.error("improved-chargen |", error);
       lost.push(isExpected ? error.message : game.i18n.localize("IMPROVED_CHARGEN.Wizard.Lost.Unknown"));
     }
+    if (step.automatic) this.#onLost?.(lost.map((text) => `${flow.item.name}, ${advancement.name}: ${text}`));
   }
 }
 

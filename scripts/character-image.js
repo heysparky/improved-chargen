@@ -37,6 +37,10 @@ export class ImageWindow extends WizardWindow {
   /** Why the last file couldn't be used. */
   #problem = "";
 
+  get step() {
+    return "image";
+  }
+
   get subtitle() {
     return game.i18n.localize("IMPROVED_CHARGEN.Wizard.Image.Subtitle");
   }

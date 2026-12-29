@@ -1,0 +1,54 @@
+<div class="flexcol">
+  <div class="step">
+    <div class="advancement flow">
+      <div class="standard-form">
+        {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
+        <p>{{localize "IMPROVED_CHARGEN.Wizard.Review.Hint"}}</p>
+        <div class="improved-chargen-review">
+          {{#if lost}}
+          <div class="improved-chargen-broken" role="alert">{{#each lost}}<p>{{this}}</p>{{/each}}</div>
+          {{/if}}
+          {{#if open}}
+          <div class="improved-chargen-left" role="status">
+            <strong>{{localize "IMPROVED_CHARGEN.Wizard.Review.Open"}}</strong>
+            <ul>
+              {{#each open}}
+              <li>
+                <span id="improved-chargen-open-{{@index}}">{{text}}</span>
+                {{#if jump}}<button type="button" id="improved-chargen-choose-{{@index}}" data-action="choose" data-index="{{@index}}" aria-labelledby="improved-chargen-choose-{{@index}} improved-chargen-open-{{@index}}">{{localize "IMPROVED_CHARGEN.Wizard.Review.Choose"}}</button>{{/if}}
+              </li>
+              {{/each}}
+            </ul>
+            <p>{{localize "IMPROVED_CHARGEN.Wizard.Review.OpenHint"}}</p>
+          </div>
+          {{/if}}
+          <header>
+            <img src="{{portrait}}" alt="">
+            <div>
+              <h3>{{name}}</h3>
+              <p>{{classes}}</p>
+              <p>{{origin}}</p>
+            </div>
+          </header>
+          <dl class="improved-chargen-review-numbers">
+            {{#each numbers}}<div><dt>{{localize label}}</dt><dd>{{value}}</dd></div>{{/each}}
+          </dl>
+          <dl class="improved-chargen-review-numbers improved-chargen-review-abilities">
+            {{#each abilities}}
+            <div>
+              <dt>{{label}}</dt>
+              <dd>{{value}} <small>{{modifier}}</small>{{#if save}} <i class="fa-solid fa-shield-halved" role="img" aria-label="{{save}}" data-tooltip></i>{{/if}}</dd>
+            </div>
+            {{/each}}
+          </dl>
+          <dl class="improved-chargen-review-rows">
+            {{#each rows}}<dt>{{localize label}}</dt><dd>{{text}}</dd>{{/each}}
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav class="flexrow">
+    <button type="submit"><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Finish"}}</button>
+  </nav>
+</div>
