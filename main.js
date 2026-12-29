@@ -1,6 +1,6 @@
 import { ID, TEMPLATES } from "./scripts/constants.js";
 import { onAbilityScoreFlow, onHitPointRoll, refreshWizard, startWizard } from "./scripts/wizard.js";
-import { addActorsTabButton, addSheetButton } from "./scripts/wizard-buttons.js";
+import { addActorsTabButton, addSheetButton, addSpellsButton } from "./scripts/wizard-buttons.js";
 import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
 import { saveWaitingImage } from "./scripts/image-files.js";
@@ -55,5 +55,6 @@ Hooks.on("updateUser", (user, changes) => {
 // The wizard's buttons, and its changes to the system's background and hit point steps.
 Hooks.on("renderActorDirectory", (directory, element) => addActorsTabButton(element));
 Hooks.on("renderCharacterActorSheet", addSheetButton);
+Hooks.on("renderCharacterActorSheet", addSpellsButton);
 Hooks.on("renderAbilityScoreImprovementFlow", onAbilityScoreFlow);
 Hooks.on("dnd5e.preRollClassHitPoints", onHitPointRoll);

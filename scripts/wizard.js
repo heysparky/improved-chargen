@@ -191,7 +191,9 @@ async function originStep(wizard, source, type, hint) {
 }
 
 async function spellsStep(wizard, source) {
-  const choices = await getSpellChoices(source);
+  const actor = new Actor.implementation(source);
+  const [cls] = Object.values(actor.spellcastingClasses);
+  const choices = cls && await getSpellChoices(actor, cls);
   if (!choices) return SKIPPED;
   const app = wizard.app = new SpellsWindow(wizard, choices);
   if (!await app.prompt()) return null;

@@ -39,10 +39,14 @@
         </div>
         {{/each}}
       </div>
-      <p class="hint {{#unless unfinished}}improved-chargen-spells-done{{/unless}}">{{localize "IMPROVED_CHARGEN.Wizard.Spells.Later"}}</p>
+      {{#unless changing}}<p class="hint">{{localize "IMPROVED_CHARGEN.Wizard.Spells.Later"}}</p>{{/unless}}
     </div>
   </div>
   <nav class="flexrow">
+    {{#if changing}}
+    <button type="submit"><i class="fas fa-check" inert></i> {{localize "IMPROVED_CHARGEN.ChangeSpells.Save"}}</button>
+    {{else}}
     <button type="submit"><i class="fas fa-angle-double-right" inert></i> {{localize "IMPROVED_CHARGEN.Wizard.Next"}}</button>
+    {{/if}}
   </nav>
 </div>

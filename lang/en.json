@@ -74,7 +74,7 @@
         "Prepare": "Prepare {spell}",
         "GoTo": "Go to {level}",
         "Owned": "You already have this",
-        "Later": "You can also choose the rest later, on your character sheet.",
+        "Later": "Not sure? You can change these later, with Change Spells on your character sheet's Spells tab.",
         "NotFound": "No spells were found for {class}, so you can choose them on your character sheet."
       },
       "Image": {
@@ -108,6 +108,13 @@
         "Back": "Back a step",
         "Stop": "Stop"
       }
+    },
+    "ChangeSpells": {
+      "Button": "Change Spells",
+      "ButtonFor": "Change {class} Spells",
+      "Title": "Change Spells: {name}",
+      "Save": "Save",
+      "Failed": "Your spells could not be changed. The browser console (F12) has the details."
     },
     "WizardOptions": {
       "Title": "Character Creation Options",
