@@ -13,7 +13,10 @@ export class WizardOptions extends foundry.abstract.DataModel {
     return {
       levels: forEach(["min", "max"], level),
       multiclass: new f.BooleanField({ initial: true }),
-      methods: forEach(Object.keys(METHODS), () => new f.BooleanField({ initial: true })),
+      // Typed scores can be anything, so the GM has to allow them first.
+      methods: new f.SchemaField(Object.fromEntries(Object.keys(METHODS).map((method) => [
+        method, new f.BooleanField({ initial: method !== "typed" })
+      ]))),
       downTheLine: new f.BooleanField({ initial: true }),
       // When a set is poor enough to roll again. Null turns a limit off.
       rerolls: new f.SchemaField(Object.fromEntries(Object.entries(REROLL_LIMITS).map(([method, { modifiers, best }]) => [
@@ -60,6 +63,7 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
       levels: { min: levelList(saved.levels.min), max: levelList(saved.levels.max) },
       methods: Object.entries(METHODS).map(([key, label]) => ({
         name: `methods.${key}`, label, hint: METHOD_HINTS[key], checked: saved.methods[key],
+        hasDownTheLine: key === "order3",
         reroll: saved.rerolls[key] && { method: key, ...saved.rerolls[key], chance: chanceText(key, saved.rerolls[key]) }
       })),
       multiclass: saved.multiclass,
@@ -117,7 +121,8 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
 }
 
 const METHOD_HINTS = {
-  best3: "IMPROVED_CHARGEN.WizardOptions.Best3Hint"
+  best3: "IMPROVED_CHARGEN.WizardOptions.Best3Hint",
+  typed: "IMPROVED_CHARGEN.WizardOptions.TypedHint"
 };
 
 /** What a method's limits mean for players, in words. */

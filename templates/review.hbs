@@ -4,24 +4,24 @@
       <div class="standard-form">
         {{#if preview}}<p class="note info">{{localize "IMPROVED_CHARGEN.Wizard.PreviewNote"}}</p>{{/if}}
         <p>{{localize "IMPROVED_CHARGEN.Wizard.Review.Hint"}}</p>
-        {{#if lost}}
-        <div class="improved-chargen-broken" role="alert">{{#each lost}}<p>{{this}}</p>{{/each}}</div>
-        {{/if}}
-        {{#if open}}
-        <div class="improved-chargen-left" role="status">
-          <strong>{{localize "IMPROVED_CHARGEN.Wizard.Review.Open"}}</strong>
-          <ul>
-            {{#each open}}
-            <li>
-              <span id="improved-chargen-open-{{@index}}">{{text}}</span>
-              {{#if jump}}<button type="button" id="improved-chargen-choose-{{@index}}" data-action="choose" data-index="{{@index}}" aria-labelledby="improved-chargen-choose-{{@index}} improved-chargen-open-{{@index}}">{{localize "IMPROVED_CHARGEN.Wizard.Review.Choose"}}</button>{{/if}}
-            </li>
-            {{/each}}
-          </ul>
-          <p>{{localize "IMPROVED_CHARGEN.Wizard.Review.OpenHint"}}</p>
-        </div>
-        {{/if}}
         <div class="improved-chargen-review">
+          {{#if lost}}
+          <div class="improved-chargen-broken" role="alert">{{#each lost}}<p>{{this}}</p>{{/each}}</div>
+          {{/if}}
+          {{#if open}}
+          <div class="improved-chargen-left" role="status">
+            <strong>{{localize "IMPROVED_CHARGEN.Wizard.Review.Open"}}</strong>
+            <ul>
+              {{#each open}}
+              <li>
+                <span id="improved-chargen-open-{{@index}}">{{text}}</span>
+                {{#if jump}}<button type="button" id="improved-chargen-choose-{{@index}}" data-action="choose" data-index="{{@index}}" aria-labelledby="improved-chargen-choose-{{@index}} improved-chargen-open-{{@index}}">{{localize "IMPROVED_CHARGEN.Wizard.Review.Choose"}}</button>{{/if}}
+              </li>
+              {{/each}}
+            </ul>
+            <p>{{localize "IMPROVED_CHARGEN.Wizard.Review.OpenHint"}}</p>
+          </div>
+          {{/if}}
           <header>
             <img src="{{portrait}}" alt="">
             <div>

@@ -122,7 +122,11 @@ function runAdvancement(manager, onOpen, uuid, { kept, jump, onLost }) {
       Hooks.off("dnd5e.preAdvancementManagerComplete", hook);
       Hooks.off("dnd5e.preAdvancementManagerRender", renderHook);
     };
+    let isFinished = false;
     const finish = async () => {
+      // Undoing the pages a second time would find nothing, and lose the choices.
+      if (isFinished) return;
+      isFinished = true;
       stopListening();
       try {
         // Pages that weren't reached this time keep the choices from before.

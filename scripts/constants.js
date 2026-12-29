@@ -11,7 +11,8 @@ export const METHODS = {
   array: "IMPROVED_CHARGEN.Wizard.Method.Array",
   points: "IMPROVED_CHARGEN.Wizard.Method.Points",
   best3: "IMPROVED_CHARGEN.Wizard.Method.Best3",
-  order3: "IMPROVED_CHARGEN.Wizard.Method.Order3"
+  order3: "IMPROVED_CHARGEN.Wizard.Method.Order3",
+  typed: "IMPROVED_CHARGEN.Wizard.Method.Typed"
 };
 
 /** What the shop can sell, in the order players see it, and whether it does until the GM says otherwise. */

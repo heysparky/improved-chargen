@@ -61,6 +61,8 @@
               <option value="">{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}</option>
               {{#each values}}<option value="{{index}}" {{#if selected}}selected{{/if}} {{#if taken}}class="improved-chargen-taken"{{/if}}>{{value}}</option>{{/each}}
             </select>
+            {{else if @root.typed}}
+            <input type="number" id="improved-chargen-score-{{key}}" data-typed="{{key}}" value="{{text}}" min="{{@root.typed.min}}" max="{{@root.typed.max}}" step="1" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}">
             {{else}}
             {{#if @root.canAdjust}}
             <button type="button" class="unbutton control-button minus" name="{{key}}-minus" data-action="adjust" data-ability="{{key}}" data-by="-1" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Scores.Lower" ability=label}}" {{#unless canDecrease}}disabled{{/unless}}><i class="fas fa-minus" inert></i></button>

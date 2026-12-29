@@ -6,6 +6,8 @@ import { forgetScores, rememberRolls, whyPoor } from "./rerolls.js";
 const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 const POINTS = 27;
 const COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+/** What six-sided dice can roll, which is what players can type. */
+const TYPED = { min: 3, max: 18 };
 const FORMULAS = { best3: "4d6kh3", order3: "3d6" };
 
 /** Nothing is placed until the player chooses. */
@@ -24,17 +26,29 @@ export function newScoreState() {
     array: { order: unplaced() },
     points: { scores: [8, 8, 8, 8, 8, 8] },
     best3: { order: unplaced(), rolls: unrolled() },
-    order3: { order: unplaced(), rolls: unrolled() }
+    order3: { order: unplaced(), rolls: unrolled() },
+    // As text, exactly as typed, so a mistake stays in its box to be fixed.
+    typed: { scores: ABILITIES.map(() => "") }
   };
 }
 
 /** Do rolls stay with the ability they were made for? Only 3d6 can, if the GM wants it. */
 const inTurn = (method, options) => method === "order3" && options.downTheLine;
 
+/** A typed score as a number, or null if it is empty or not allowed. */
+function readTyped(text) {
+  const score = Number(text);
+  return Number.isInteger(score) && score >= TYPED.min && score <= TYPED.max ? score : null;
+}
+
+const formatModifier = (score) => score === null ? ""
+  : new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" }).format(Math.floor((score - 10) / 2));
+
 /** The six scores for the chosen method, null where there is none yet. */
 function currentScores({ scores: state, options }) {
   const { method } = state;
   if (method === "points") return state.points.scores;
+  if (method === "typed") return state.typed.scores.map(readTyped);
   const { order, rolls } = state[method];
   const values = rolls?.map((roll) => roll?.total) ?? STANDARD_ARRAY;
   return ABILITIES.map((key, index) => values[inTurn(method, options) ? index : order[index]] ?? null);
@@ -67,6 +81,8 @@ export class AbilityScoresWindow extends WizardWindow {
   #wizard;
   /** The rolls being made now, so a double click makes only one. */
   #pending = new Set();
+  /** What the window says about broken choices now. */
+  #brokenShown = "";
 
   get step() {
     return "scores";
@@ -101,7 +117,7 @@ export class AbilityScoresWindow extends WizardWindow {
     const methods = Object.keys(METHODS).filter((method) => options.methods[method]);
     if (!methods.includes(state.method)) state.method = methods[0];
     const { method } = state;
-    // Rolling with another method would be a second set, so the first roll settles which one it is.
+    // Rolling with another method would be a second set, and so would typing one, so the first roll settles it.
     const rolledWith = methods.find((value) => state[value].rolls?.some(Boolean));
     // The GM may have changed the levels while this window is open.
     const { min, max } = options.levels;
@@ -110,7 +126,7 @@ export class AbilityScoresWindow extends WizardWindow {
     const scores = currentScores(this.#wizard);
     const broken = this.#findBroken(scores);
     const left = POINTS - spent(state.points.scores);
-    const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" });
+    this.#brokenShown = String(broken?.notes ?? "");
     const downTheLine = inTurn(method, options);
     const { rolls } = state[method];
     const values = rolls?.map((roll) => roll?.total) ?? STANDARD_ARRAY;
@@ -128,10 +144,12 @@ export class AbilityScoresWindow extends WizardWindow {
       showLevel: max > 1,
       level,
       levels: max > min && Array.fromRange(max - min + 1, min).map((value) => ({ value, selected: value === level })),
-      methods: methods.map((value) => ({ value, label: inTurn(value, options) ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[value], selected: value === method, disabled: rolledWith && value !== rolledWith && value in FORMULAS })),
+      methods: methods.map((value) => ({ value, label: inTurn(value, options) ? "IMPROVED_CHARGEN.Wizard.Method.DownTheLine" : METHODS[value], selected: value === method, disabled: rolledWith && value !== rolledWith && (value in FORMULAS || value === "typed") })),
       hint: method === "points"
         ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PointsLeft", { left, total: POINTS })
-        : game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${downTheLine ? "InOrder" : "Place"}`),
+        : method === "typed"
+          ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.TypeHere", TYPED)
+          : game.i18n.localize(`IMPROVED_CHARGEN.Wizard.Scores.${downTheLine ? "InOrder" : "Place"}`),
       canRoll: method in FORMULAS,
       // Stands where the dice will be, as the button that rolls them.
       blankDice: Array.fromRange(DICE[method] ?? 0),
@@ -149,16 +167,18 @@ export class AbilityScoresWindow extends WizardWindow {
       broken: broken?.notes,
       canFinish: scores.every((score) => score !== null),
       canAdjust: method === "points",
+      typed: method === "typed" && TYPED,
       abilities: ABILITIES.map((key, index) => {
         const score = scores[index];
         return {
           key,
           index,
           score,
+          text: state.typed.scores[index],
           broken: broken?.abilities.has(key),
           canRoll: downTheLine && !rolls[index],
           label: CONFIG.DND5E.abilities[key].label,
-          modifier: score === null ? "" : signed.format(Math.floor((score - 10) / 2)),
+          modifier: formatModifier(score),
           values: order && values
             .map((value, i) => ({
               index: i,
@@ -191,6 +211,23 @@ export class AbilityScoresWindow extends WizardWindow {
     return frame;
   }
 
+  _attachFrameListeners() {
+    super._attachFrameListeners();
+    this.element.addEventListener("input", ({ target }) => {
+      if (target.dataset.typed) this.#onType(target);
+    });
+  }
+
+  /** Follow each key without drawing the window again, which would disturb the box being typed in. */
+  #onType(input) {
+    const { scores: state } = this.#wizard;
+    const index = ABILITIES.indexOf(input.dataset.typed);
+    state.typed.scores[index] = input.value;
+    const scores = currentScores(this.#wizard);
+    input.closest("li").querySelector(".delta").textContent = formatModifier(scores[index]);
+    this.element.querySelector('nav [type="submit"]').disabled = scores.includes(null);
+  }
+
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
     const { name, value, dataset } = event.target;
@@ -201,6 +238,10 @@ export class AbilityScoresWindow extends WizardWindow {
     } else if (name === "method") {
       state.method = value;
       this.render();
+    } else if (dataset.typed) {
+      // Only the warnings about broken choices need the window drawn again.
+      const broken = this.#findBroken(currentScores(this.#wizard));
+      if (String(broken?.notes ?? "") !== this.#brokenShown) this.render();
     } else if (dataset.ability) {
       // A number is used once, so take it from whichever ability had it.
       const chosen = value === "" ? null : Number(value);
