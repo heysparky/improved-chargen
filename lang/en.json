@@ -6,13 +6,13 @@
       "Hint": "Choose which levels characters can start at, whether they can multiclass, which ability score methods players can use, whether they can customize backgrounds, and what equipment they can buy.",
       "SheetColor": {
         "Name": "Character sheet color",
-        "Hint": "Changes the color of the skull at the top of the D&D character sheets you open, and of the headings on them. Nothing else changes. Player color gives each sheet the color of the player it belongs to. My own color shows a box below, where you pick any color, and every sheet gets it. Then press Save Changes. Only you see your choice, and D&D red brings the original back.",
+        "Hint": "Changes the color of the skull at the top of your character's D&D sheet, and of its headings. Nothing else changes. Everyone who opens the sheet sees your choice. Player color is the one you have in Foundry's list of players. Custom color shows a box below, where you pick any color. Then press Save Changes. D&D red brings the original back. A GM's choice is for characters that don't belong to one player.",
         "System": "D&D red",
         "Player": "Player color",
-        "Custom": "My own color"
+        "Custom": "Custom color"
       },
       "SheetCustomColor": {
-        "Name": "My own sheet color",
+        "Name": "Custom sheet color",
         "Hint": "Click the colored square to pick a color, or type its code, such as #2f6fd0."
       }
     },
@@ -62,8 +62,8 @@
         "RollFor": "Roll for {score}",
         "RollHere": "Click the blank dice to roll",
         "RollSix": "Roll six numbers",
-        "PoorBest": "A poor set: no score is above {score}. You can roll again.",
-        "PoorModifiers": "A poor set: the modifiers add up to {sum}. You can roll again.",
+        "PoorBest": "A poor set: no score is above {score}. You can keep it or roll again.",
+        "PoorModifiers": "A poor set: the modifiers add up to {sum}. You can keep it or roll again.",
         "StartOver": "Clear all six and start over",
         "InChat": "Your rolls are in chat for the whole table",
         "ChatFlavor": "Ability scores: {method}",
@@ -102,7 +102,8 @@
         "Spells": "Your character can't have these spells any more, so they were removed: {names}.",
         "Equipment": "Your character can't have this equipment any more, so choose again: {names}.",
         "Purchases": "These are no longer for sale, so they were taken off your purchases: {names}.",
-        "Unknown": "Your earlier choice here could not be brought back, so choose again."
+        "Unknown": "Your earlier choice here could not be brought back, so choose again.",
+        "Sales": "You no longer have all of these to sell, so check what you are selling: {names}."
       },
       "Customize": {
         "Label": "Customize",
@@ -154,7 +155,7 @@
       },
       "Shop": {
         "Subtitle": "Buy Equipment",
-        "Hint": "Spend your gold if you like. Whatever you don't spend stays with you.",
+        "Hint": "Spend your gold if you like. You can also sell your starting equipment, for half its price. Whatever you don't spend stays with you.",
         "Search": "Search for an item",
         "Left": "Left to spend:",
         "All": "All",
@@ -173,7 +174,14 @@
           "Tools": "Tools",
           "Containers": "Packs",
           "Poisons": "Poisons"
-        }
+        },
+        "Yours": "Yours",
+        "SellHeading": "Your equipment, to sell",
+        "Owned": "You have {count}",
+        "NoPrice": "Has no price",
+        "SellLess": "Sell one less: {item}",
+        "SellMore": "Sell one more: {item}",
+        "SellHowMany": "How many to sell: {item}"
       },
       "Image": {
         "Subtitle": "Image",
@@ -208,9 +216,9 @@
         "SystemHint": "The original color.",
         "PlayerHint": "The color you have in Foundry's list of players.",
         "CustomHint": "Any color you like. Pick it below once you choose this.",
-        "Custom": "My own color",
+        "Custom": "Custom color",
         "PickHint": "Click the colored square to pick a color, or type its code.",
-        "Later": "It applies to every character sheet you open, and only you see it. You can change it any time in Configure Settings, under Improved Chargen."
+        "Later": "Everyone who opens your character sheet sees this color. You can change it any time in Configure Settings, under Improved Chargen."
       },
       "Review": {
         "Subtitle": "Last Look",
@@ -263,7 +271,7 @@
         "Off": "Off",
         "Chance": "About {chance} of sets",
         "Never": "Never: players keep every set",
-        "Hint": "Leave a reroll number empty to turn that rule off."
+        "Hint": "Leave a reroll number empty to turn that rule off. The best score can be 17 at most, because no roll is above 18."
       },
       "DownTheLine": "Down the line",
       "DownTheLineHint": "Players roll for each ability, and scores stay where they land. Otherwise they make six rolls and place them freely.",
@@ -273,7 +281,7 @@
       "Shop": {
         "Title": "Shop",
         "Enabled": "Let players buy equipment",
-        "EnabledHint": "After they choose their starting equipment, they can spend the gold they have.",
+        "EnabledHint": "After they choose their starting equipment, they can spend the gold they have, and sell equipment for half its price.",
         "Offer": "Offer these:",
         "Magic": "Magic items",
         "MaxPrice": "Highest price, in gold",

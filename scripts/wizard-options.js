@@ -1,5 +1,5 @@
 import { ID, DICE, MAX_LEVEL, METHODS, SHOP_KINDS } from "./constants.js";
-import { REROLL_LIMITS, chancePoor } from "./rerolls.js";
+import { MAX_BEST, REROLL_LIMITS, chancePoor } from "./rerolls.js";
 import { startWizard } from "./wizard.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -23,7 +23,7 @@ export class WizardOptions extends foundry.abstract.DataModel {
         method,
         new f.SchemaField({
           modifiers: new f.NumberField({ required: true, integer: true, min: -24, max: 24, initial: modifiers }),
-          best: new f.NumberField({ required: true, integer: true, min: 3, max: 18, initial: best })
+          best: new f.NumberField({ required: true, integer: true, min: 3, max: MAX_BEST, initial: best })
         })
       ]))),
       customize: new f.BooleanField(),
@@ -39,6 +39,14 @@ export class WizardOptions extends foundry.abstract.DataModel {
         pack: new f.StringField({ required: true, blank: true, initial: "" })
       })
     };
+  }
+
+  /** Before MAX_BEST, the limit could be 18, which Foundry would now refuse along with every other option. */
+  static migrateData(source, ...rest) {
+    for (const limits of Object.values(source.rerolls ?? {})) {
+      if (limits?.best > MAX_BEST) limits.best = MAX_BEST;
+    }
+    return super.migrateData(source, ...rest);
   }
 }
 
@@ -66,6 +74,7 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
         hasDownTheLine: key === "order3",
         reroll: saved.rerolls[key] && { method: key, ...saved.rerolls[key], chance: chanceText(key, saved.rerolls[key]) }
       })),
+      maxBest: MAX_BEST,
       multiclass: saved.multiclass,
       downTheLine: saved.downTheLine,
       customize: saved.customize,

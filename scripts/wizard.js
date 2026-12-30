@@ -6,7 +6,7 @@ import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.
 import { ClassesWindow, describeNeeds, findUnmet, getScores, shareLevels } from "./classes.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { EquipmentWindow, addEquipment, getEquipmentChoices } from "./equipment.js";
-import { ShopWindow, addPurchases, getOffers } from "./shop.js";
+import { ShopWindow, addPurchases, getOffers, getSellable } from "./shop.js";
 import { ImageWindow } from "./character-image.js";
 import { ColorWindow } from "./color-step.js";
 import { ReviewWindow } from "./review.js";
@@ -116,6 +116,8 @@ export async function startWizard({ actor = null, preview = false, options = nul
     lost: [],
     // What the player buys: how many of each item, by its UUID.
     purchases: new Map(),
+    // What the player sells of their starting equipment, in the same way.
+    sales: new Map(),
     // The character's image as text, if the player adds one.
     image: null,
     // The original and the chosen part, if that image came from the editor.
@@ -204,12 +206,13 @@ function findStep(wizard, { origin }) {
 }
 
 /** What a jump can change, to put back if the player goes back instead of choosing. */
-const copyChoices = ({ kept, spells, spellsLeft, equipment, purchases, lost }) => ({
+const copyChoices = ({ kept, spells, spellsLeft, equipment, purchases, sales, lost }) => ({
   kept: new Map(kept),
   spells: new Map(spells),
   spellsLeft: new Map(spellsLeft),
   equipment: new Map([...equipment].map(([key, { option, picks }]) => [key, { option, picks: new Map(picks) }])),
   purchases: new Map(purchases),
+  sales: new Map(sales),
   lost
 });
 
@@ -436,12 +439,13 @@ async function equipmentStep(wizard, source) {
 
 async function shopStep(wizard, source) {
   const actor = new Actor.implementation(source);
-  const offers = await getOffers(wizard.options.shop, actor);
+  const sellable = await getSellable(source, wizard.actor);
+  const offers = await getOffers(wizard.options.shop, actor, sellable);
   if (!offers) return SKIPPED;
-  const app = wizard.app = new ShopWindow(wizard, offers, source.system.currency);
+  const app = wizard.app = new ShopWindow(wizard, offers, sellable, source.system.currency);
   const answer = await promptUnlessDone(wizard, app, app.isDone);
   if (answer !== true) return answer;
-  await addPurchases(wizard, source, actor, offers);
+  await addPurchases(wizard, source, actor, offers, sellable);
   return source;
 }
 

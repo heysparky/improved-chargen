@@ -1,7 +1,9 @@
 import { ID } from "./constants.js";
 
 const CLASS = `${ID}-sheet-color`;
-/** What a user's own color is until they pick one. Not red, so that it looks different from the system's. */
+/** Where each user's choice is, on their own user, so that everyone's Foundry can read it. */
+const FLAG = "sheetColor";
+/** What the custom color is until they pick one. Not red, so that it looks different from the system's. */
 const FIRST_CUSTOM = "#8a4fd0";
 
 /** What a user can choose, in the order they see it. */
@@ -23,7 +25,7 @@ export function registerSheetColor() {
       initial: "system",
       choices: COLOR_CHOICES
     }),
-    onChange: recolorSheets
+    onChange: shareSheetColor
   });
   game.settings.register(ID, "sheetCustomColor", {
     name: "IMPROVED_CHARGEN.Setting.SheetCustomColor.Name",
@@ -31,9 +33,23 @@ export function registerSheetColor() {
     scope: "user",
     config: true,
     type: new foundry.data.fields.ColorField({ required: true, nullable: false, initial: FIRST_CUSTOM }),
-    onChange: recolorSheets
+    onChange: shareSheetColor
   });
 }
+
+/**
+ * Copy this user's choice to their user, where everyone can read it. The settings are
+ * where they choose, and only their own Foundry can be sure to have those.
+ */
+export async function shareSheetColor() {
+  const { choice, custom } = getSheetColor();
+  const shared = game.user.getFlag(ID, FLAG);
+  if (shared ? shared.choice === choice && shared.custom === custom : choice === "system") return;
+  await game.user.setFlag(ID, FLAG, { choice, custom });
+}
+
+/** Is this change to a user about their color? */
+export const isColorChange = (changes) => !!changes.flags?.[ID] && FLAG in changes.flags[ID];
 
 /** Color the art and headings on every open character sheet again, after a choice has changed. */
 export function recolorSheets() {
@@ -46,7 +62,8 @@ export function recolorSheets() {
 export function colorSheet(sheet) {
   const { element, document: actor } = sheet;
   if (actor.type !== "character" || !element) return;
-  colorElement(element, chosenColor(getSheetColor(), playerOf(actor)));
+  const user = chooserOf(actor);
+  colorElement(element, user ? chosenColor(user.getFlag(ID, FLAG), user) : null);
 }
 
 /** Put a color on a sheet's outer element, or take it off. */
@@ -59,7 +76,7 @@ export function colorElement(element, color) {
   element.style.setProperty(`--${CLASS}-light`, (0.3 * r + 0.59 * g + 0.11 * b).toFixed(3));
 }
 
-/** This user's saved choice, and their own color as text. */
+/** This user's saved choice, and their custom color as text. */
 export function getSheetColor() {
   const { Color } = foundry.utils;
   return {
@@ -73,15 +90,16 @@ export async function saveSheetColor({ choice, custom }) {
   await game.settings.set(ID, "sheetColor", choice);
 }
 
-/** The color that a choice gives a player's sheet, or null for the system's red. */
-export function chosenColor({ choice, custom }, player) {
+/** The color that a user's choice gives, or null for the system's red. */
+export function chosenColor({ choice, custom } = {}, user) {
   const { Color } = foundry.utils;
-  if (choice === "player") return Color.from(player.color);
-  if (choice === "custom") return Color.from(custom);
-  return null;
+  if (choice === "player") return Color.from(user.color);
+  // A user's flag can hold anything.
+  const color = choice === "custom" ? Color.from(custom) : null;
+  return color?.valid ? color : null;
 }
 
-/** In Configure Settings, show the box for the user's own color only while that is the choice. */
+/** In Configure Settings, show the box for the custom color only while that is the choice. */
 export function toggleCustomSetting(app, element) {
   const choice = element.querySelector(`[name="${ID}.sheetColor"]`);
   const row = element.querySelector(`[name="${ID}.sheetCustomColor"]`)?.closest(".form-group");
@@ -91,11 +109,14 @@ export function toggleCustomSetting(app, element) {
   toggle();
 }
 
-/** Whose character this is, or the user looking at it if it is nobody's in particular. */
-function playerOf(actor) {
+/** Whose choice colors this character's sheet, for everyone: its player's, or a GM's if it belongs to no one player. */
+function chooserOf(actor) {
   const players = game.users.filter((user) => !user.isGM);
   const assigned = players.find((user) => user.character?.id === actor.id);
   if (assigned) return assigned;
   const owners = players.filter((user) => actor.testUserPermission(user, "OWNER"));
-  return owners.length === 1 ? owners[0] : game.user;
+  if (owners.length === 1) return owners[0];
+  // With several GMs, everyone has to pick the same one.
+  return game.users.filter((user) => user.isGM && (user.getFlag(ID, FLAG)?.choice ?? "system") !== "system")
+    .sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
 }

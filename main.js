@@ -5,7 +5,7 @@ import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js"
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
 import { saveWaitingImage } from "./scripts/image-files.js";
 import { isRollChange } from "./scripts/rerolls.js";
-import { colorSheet, recolorSheets, registerSheetColor, toggleCustomSetting } from "./scripts/sheet-color.js";
+import { colorSheet, isColorChange, recolorSheets, registerSheetColor, shareSheetColor, toggleCustomSetting } from "./scripts/sheet-color.js";
 
 Hooks.once("init", () => {
   // Now, not when first used: after an update, an open page must not mix old scripts with new templates.
@@ -44,9 +44,11 @@ function finishWaiting(user) {
 
 // Players may have finished characters while no GM was here.
 Hooks.once("ready", () => game.users.forEach(finishWaiting));
+// Whoever chose a color before everyone could see it.
+Hooks.once("ready", shareSheetColor);
 
 Hooks.on("updateUser", (user, changes) => {
-  if ("color" in changes || "character" in changes) recolorSheets();
+  if ("color" in changes || "character" in changes || isColorChange(changes)) recolorSheets();
   const wizardChanged = !!changes.flags?.[ID] && !isRollChange(changes.flags[ID]);
   if (wizardChanged) finishWaiting(user);
   if (!user.isSelf || !("character" in changes || "role" in changes || wizardChanged)) return;
