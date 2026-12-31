@@ -297,28 +297,36 @@
   color: var(--dnd5e-color-gold);
 }
 
-.improved-chargen-wizard .improved-chargen-spell-jumps {
+.improved-chargen-wizard .improved-chargen-spells-search {
+  flex: none;
+  height: 2rem;
+}
+
+.improved-chargen-wizard .improved-chargen-spell-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.improved-chargen-wizard .improved-chargen-spell-jumps button {
-  flex: 1 1 0;
-  min-width: max-content;
+.improved-chargen-wizard .improved-chargen-spell-tabs button {
+  flex: 1 1 auto;
+  width: auto;
   padding: 0 0.4rem;
+  font-size: var(--font-size-12);
 }
 
-/* The level the user is looking at. */
-.improved-chargen-wizard .improved-chargen-spell-jumps button[aria-current="true"] {
+/* The level whose spells the list shows. */
+.improved-chargen-wizard .improved-chargen-spell-tabs button[aria-current="true"] {
   border-color: var(--dnd5e-color-gold);
   box-shadow: inset 0 0 0 1px var(--dnd5e-color-gold), 0 0 6px var(--dnd5e-color-gold);
 }
 
+/* A fixed height, so the window doesn't jump between levels. */
 .improved-chargen-wizard .improved-chargen-spells {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-height: 55vh;
+  height: 45vh;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -591,7 +599,7 @@
   scrollbar-gutter: stable;
 }
 
-.improved-chargen-wizard .improved-chargen-goods [hidden] {
+.improved-chargen-wizard :is(.improved-chargen-goods, .improved-chargen-spells) [hidden] {
   display: none;
 }
 
@@ -601,7 +609,7 @@
   align-items: center;
 }
 
-.improved-chargen-wizard .improved-chargen-goods :is(.bought, .sold) {
+.improved-chargen-wizard .improved-chargen-goods .bought {
   background: color-mix(in srgb, var(--dnd5e-color-gold) 15%, transparent);
 }
 

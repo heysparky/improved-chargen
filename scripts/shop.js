@@ -4,7 +4,7 @@ import { addItems } from "./equipment.js";
 import { countCoins, describeMoney, pay, toSmallest } from "./money.js";
 
 /**
- * Buying equipment with the character's starting gold, and selling starting equipment. The GM's options say which
+ * Buying equipment with the character's starting gold, and giving starting equipment back for its full price. The GM's options say which
  * kinds of items are offered and from where. Items and prices are the compendiums'.
  */
 
@@ -13,9 +13,6 @@ const ARMOR = ["light", "medium", "heavy", "shield"];
 const NOT_SOLD = { weapon: ["natural", "improv", "siege"] };
 /** Loot that is ordinary gear. The rest is treasure and trade goods. */
 const GEAR_LOOT = ["", "gear"];
-
-/** What a shop pays for used equipment, as a part of its price. The rules say half. */
-const RESALE = 0.5;
 
 /** Which kind of goods an item is, or null if it is none of them. */
 function getKind({ type, system }) {
@@ -62,7 +59,7 @@ async function findItems(packId) {
  * @returns {Promise<object[]|null>}
  */
 export async function getOffers({ enabled, kinds, magic, maxPrice, pack }, actor, sellable) {
-  if (!enabled || (countCoins(actor.system.currency) < 1 && !sellable.some(({ value }) => value))) return null;
+  if (!enabled || (countCoins(actor.system.currency) < 1 && !sellable.some(({ cost }) => cost))) return null;
   const cls = actor.items.get(actor.system.details.originalClass);
   const rules = cls?.system.source.rules;
   const packageOf = (uuid) => uuid && foundry.utils.parseUuid(uuid)?.collection?.metadata?.packageName;
@@ -97,35 +94,29 @@ export async function getOffers({ enabled, kinds, magic, maxPrice, pack }, actor
  * The starting equipment the player can sell, from the equipment step. What is inside a pack goes with the pack.
  * @param {object} source        The character's data.
  * @param {Actor|null} existing  The character being filled in, if there is one. What it already had is not for sale.
- * @returns {Promise<object[]>}  Each kind of item, with how many bundles there are and what one brings in.
+ * @returns {Promise<object[]>}  Each kind of item, with how many bundles there are and what one costs.
  */
 export async function getSellable(source, existing) {
   const found = new Map();
-  for (const { _id, name, img, system, _stats } of source.items) {
+  for (const { _id, name, img, type, system, _stats } of source.items) {
     const uuid = _stats?.compendiumSource;
     if (!uuid || !("quantity" in system) || system.container || existing?.items.has(_id)) continue;
-    const entry = found.get(uuid) ?? { uuid, name, img, quantity: 0 };
+    const entry = found.get(uuid) ?? { uuid, name, img, kind: getKind({ type, system }) ?? "gear", quantity: 0 };
     entry.quantity += system.quantity;
     found.set(uuid, entry);
   }
   const all = await Promise.all([...found.values()].map(async (entry) => {
     const { system } = await fromUuid(entry.uuid);
     const pieces = system.quantity || 1;
-    return { ...entry, pieces, count: Math.floor(entry.quantity / pieces), value: (getCost(system) ?? 0) * RESALE };
+    return { ...entry, pieces, count: Math.floor(entry.quantity / pieces), cost: getCost(system) ?? 0 };
   }));
   return all.filter(({ count }) => count).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 }
 
-/** What the items being sold bring in together. Part of the smallest coin is lost. */
-function countSales(sellable, sales) {
-  const total = sellable.reduce((sum, { uuid, value }) => sum + (value * (sales.get(uuid)?.count ?? 0)), 0);
-  return Math.floor(total + 1e-6);
-}
-
-/** What the chosen items cost together. Coins can't be split, so part of the smallest one counts as a whole. */
-function countCost(offers, purchases) {
-  const cost = offers.reduce((total, { uuid, cost: each }) => total + (each * (purchases.get(uuid)?.count ?? 0)), 0);
-  return Math.ceil(cost - 1e-6);
+/** What the bought items cost together, less what the sold ones give back. Coins can't be split, so part of the smallest one counts as a whole. */
+function countCost(offers, sellable, purchases, sales) {
+  const sum = (items, chosen) => items.reduce((total, { uuid, cost }) => total + (cost * (chosen.get(uuid)?.count ?? 0)), 0);
+  return Math.ceil(sum(offers, purchases) - sum(sellable, sales) - 1e-6);
 }
 
 /** Take these pieces of an item off the character. A pack goes with everything in it. */
@@ -151,10 +142,10 @@ export async function addPurchases({ purchases, sales }, source, actor, offers, 
   await addItems(source, actor, await Promise.all(bought.map(async ({ uuid, pieces }) => ({
     item: await fromUuid(uuid), count: purchases.get(uuid).count * pieces
   }))));
-  pay(source.system.currency, countCost(offers, purchases) - countSales(sellable, sales));
+  pay(source.system.currency, countCost(offers, sellable, purchases, sales));
 }
 
-/** Browse the goods by kind or name, and choose how many of each to buy, or of the starting equipment to sell. */
+/** Browse the goods by kind or name, and choose how many of each to have. Starting equipment counts as already bought. */
 export class ShopWindow extends WizardWindow {
   /**
    * @param {object} wizard      The wizard in progress.
@@ -167,6 +158,10 @@ export class ShopWindow extends WizardWindow {
     this.#wizard = wizard;
     this.#offers = offers;
     this.#sellable = sellable;
+    // Something the character already has can also be on offer, and is one row then.
+    for (const item of [...offers, ...sellable]) this.#goods.set(item.uuid, { owned: 0, ...this.#goods.get(item.uuid), ...item });
+    for (const { uuid, count } of sellable) this.#goods.get(uuid).owned = count;
+    for (const { uuid } of offers) this.#goods.get(uuid).isOffered = true;
     this.#money = countCoins(currency);
     for (const [uuid, { name }] of wizard.purchases) {
       if (offers.some((offer) => offer.uuid === uuid)) continue;
@@ -195,12 +190,14 @@ export class ShopWindow extends WizardWindow {
   #wizard;
   #offers;
   #sellable;
+  /** Every row by UUID: what is on offer, and the starting equipment. */
+  #goods = new Map();
   #money;
   /** The names of things bought before that are no longer on offer. */
   #lost = [];
   /** The names of things sold before that the character doesn't have any more, or not as many. */
   #gone = [];
-  /** What the list shows: one kind, their own equipment ("sell"), what the player is buying ("bought"), or everything. */
+  /** What the list shows: one kind, what the player has and is buying ("bought"), or everything. */
   #shown = "all";
   #search = "";
 
@@ -225,36 +222,33 @@ export class ShopWindow extends WizardWindow {
     return [describe("Purchases", this.#lost), describe("Sales", this.#gone)].filter(Boolean).join(" ");
   }
 
-  /** The coins the character has, with what they get for what they sell. */
-  get #funds() {
-    return this.#money + countSales(this.#sellable, this.#wizard.sales);
+  get #left() {
+    const { purchases, sales } = this.#wizard;
+    return this.#money - countCost(this.#offers, this.#sellable, purchases, sales);
   }
 
-  get #left() {
-    return this.#funds - countCost(this.#offers, this.#wizard.purchases);
+  /** How many of an item the character will have: what they start with, less what they sell, and what they buy. */
+  #count(uuid) {
+    const { purchases, sales } = this.#wizard;
+    return this.#goods.get(uuid).owned - (sales.get(uuid)?.count ?? 0) + (purchases.get(uuid)?.count ?? 0);
   }
 
   /** The most of an item the player can have with the money that is left. */
-  #most({ uuid, cost }) {
-    const { purchases } = this.#wizard;
-    const others = new Map(purchases);
-    others.delete(uuid);
-    return Math.max(0, Math.floor(((this.#funds - countCost(this.#offers, others)) / cost) + 1e-6));
+  #most({ uuid, cost, owned, isOffered }) {
+    const count = this.#count(uuid);
+    if (!cost) return count;
+    const most = count + Math.max(0, Math.floor((this.#left / cost) + 1e-6));
+    return isOffered ? most : Math.min(most, owned);
   }
 
   #setCount(uuid, count) {
-    const offer = this.#offers.find((each) => each.uuid === uuid);
-    const allowed = Math.clamp(Math.floor(count) || 0, 0, this.#most(offer));
-    if (allowed) this.#wizard.purchases.set(uuid, { count: allowed, name: offer.name });
-    else this.#wizard.purchases.delete(uuid);
-    this.render();
-  }
-
-  #setSold(uuid, count) {
-    const { sales } = this.#wizard;
-    const { name, count: owned } = this.#sellable.find((each) => each.uuid === uuid);
-    const allowed = Math.clamp(Math.floor(count) || 0, 0, owned);
-    if (allowed) sales.set(uuid, { name, count: allowed });
+    const { purchases, sales } = this.#wizard;
+    const item = this.#goods.get(uuid);
+    const { name, owned } = item;
+    const allowed = Math.clamp(Math.floor(count) || 0, 0, this.#most(item));
+    if (allowed > owned) purchases.set(uuid, { name, count: allowed - owned });
+    else purchases.delete(uuid);
+    if (allowed < owned) sales.set(uuid, { name, count: owned - allowed });
     else sales.delete(uuid);
     this.render();
   }
@@ -269,10 +263,11 @@ export class ShopWindow extends WizardWindow {
   }
 
   async _prepareContext() {
-    const { preview, purchases, sales } = this.#wizard;
+    const { preview } = this.#wizard;
     const left = this.#left;
-    const kinds = Object.keys(SHOP_KINDS).filter((kind) => this.#offers.some((offer) => offer.kind === kind));
-    const total = [...purchases.values()].reduce((sum, { count }) => sum + count, 0);
+    const goods = [...this.#goods.values()].sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+    const kinds = Object.keys(SHOP_KINDS).filter((kind) => goods.some((item) => item.kind === kind));
+    const total = goods.reduce((sum, { uuid }) => sum + this.#count(uuid), 0);
     return {
       preview,
       lost: this.lost,
@@ -281,34 +276,21 @@ export class ShopWindow extends WizardWindow {
       search: this.#search,
       filters: [
         { id: "all", label: game.i18n.localize("IMPROVED_CHARGEN.Wizard.Shop.All") },
-        ...(this.#sellable.length ? [{ id: "sell", label: game.i18n.localize("IMPROVED_CHARGEN.Wizard.Shop.Yours") }] : []),
         ...kinds.map((kind) => ({ id: kind, label: game.i18n.localize(SHOP_KINDS[kind].label) })),
         { id: "bought", label: game.i18n.format("IMPROVED_CHARGEN.Wizard.Shop.Bought", { count: total }) }
       ],
-      sellable: this.#sellable.map((item) => {
-        const count = sales.get(item.uuid)?.count ?? 0;
-        return {
-          ...item,
-          name: this.#label(item),
-          owned: item.count,
-          count,
-          price: item.value && (item.value < 1 ? "" : "+") + this.#describePrice(item.value),
-          tooltip: dnd5e.utils.loadingTooltip({ uuid: item.uuid }),
-          isFull: count >= item.count
-        };
-      }),
       sections: kinds.map((kind) => ({
         kind,
         label: SHOP_KINDS[kind].label,
-        items: this.#offers.filter((offer) => offer.kind === kind).map((offer) => {
-          const count = purchases.get(offer.uuid)?.count ?? 0;
+        items: goods.filter((item) => item.kind === kind).map((item) => {
+          const count = this.#count(item.uuid);
           return {
-            ...offer,
+            ...item,
             count,
-            name: this.#label(offer),
-            price: this.#describePrice(offer.cost),
-            tooltip: dnd5e.utils.loadingTooltip({ uuid: offer.uuid }),
-            isFull: count >= this.#most(offer)
+            name: this.#label(item),
+            price: item.cost && this.#describePrice(item.cost),
+            tooltip: dnd5e.utils.loadingTooltip({ uuid: item.uuid }),
+            isFull: count >= this.#most(item)
           };
         })
       }))
@@ -339,12 +321,12 @@ export class ShopWindow extends WizardWindow {
     let isEmpty = true;
     for (const section of this.element.querySelectorAll("[data-kind-section]")) {
       const { kindSection } = section.dataset;
-      const isShown = words || kindSection === this.#shown || this.#shown === "all" || (this.#shown === "bought" && kindSection !== "sell");
+      const isShown = words || kindSection === this.#shown || ["all", "bought"].includes(this.#shown);
       const rows = [...section.querySelectorAll("[data-uuid]")];
       for (const row of rows) {
         const { uuid, name } = row.dataset;
         row.hidden = words ? !name.toLocaleLowerCase(game.i18n.lang).includes(words)
-          : !isShown || (this.#shown === "bought" && !this.#wizard.purchases.has(uuid));
+          : !isShown || (this.#shown === "bought" && !this.#count(uuid));
       }
       section.hidden = rows.every((row) => row.hidden);
       isEmpty &&= section.hidden;
@@ -357,16 +339,13 @@ export class ShopWindow extends WizardWindow {
 
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
-    const { uuid, selling } = event.target.closest("[data-uuid]")?.dataset ?? {};
-    if (!uuid) return;
-    if (selling) this.#setSold(uuid, Number(event.target.value));
-    else this.#setCount(uuid, Number(event.target.value));
+    const { uuid } = event.target.closest("[data-uuid]")?.dataset ?? {};
+    if (uuid) this.#setCount(uuid, Number(event.target.value));
   }
 
   static #onAdjust(event, button) {
-    const { uuid, selling } = button.closest("[data-uuid]").dataset;
-    if (selling) return this.#setSold(uuid, (this.#wizard.sales.get(uuid)?.count ?? 0) + Number(button.dataset.by));
-    this.#setCount(uuid, (this.#wizard.purchases.get(uuid)?.count ?? 0) + Number(button.dataset.by));
+    const { uuid } = button.closest("[data-uuid]").dataset;
+    this.#setCount(uuid, this.#count(uuid) + Number(button.dataset.by));
   }
 
   static #onShowKind(event, button) {

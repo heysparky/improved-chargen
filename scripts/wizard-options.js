@@ -1,5 +1,5 @@
 import { ID, DICE, MAX_LEVEL, METHODS, SHOP_KINDS } from "./constants.js";
-import { MAX_BEST, REROLL_LIMITS, chancePoor } from "./rerolls.js";
+import { REROLL_LIMITS, chancePoor } from "./rerolls.js";
 import { startWizard } from "./wizard.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -19,11 +19,11 @@ export class WizardOptions extends foundry.abstract.DataModel {
       ]))),
       downTheLine: new f.BooleanField({ initial: true }),
       // When a set is poor enough to roll again. Null turns a limit off.
-      rerolls: new f.SchemaField(Object.fromEntries(Object.entries(REROLL_LIMITS).map(([method, { modifiers, best }]) => [
+      rerolls: new f.SchemaField(Object.fromEntries(Object.entries(REROLL_LIMITS).map(([method, { modifiers, qualifying }]) => [
         method,
         new f.SchemaField({
           modifiers: new f.NumberField({ required: true, integer: true, min: -24, max: 24, initial: modifiers }),
-          best: new f.NumberField({ required: true, integer: true, min: 3, max: MAX_BEST, initial: best })
+          qualifying: new f.NumberField({ required: true, integer: true, min: 3, max: 18, initial: qualifying })
         })
       ]))),
       customize: new f.BooleanField(),
@@ -41,10 +41,12 @@ export class WizardOptions extends foundry.abstract.DataModel {
     };
   }
 
-  /** Before MAX_BEST, the limit could be 18, which Foundry would now refuse along with every other option. */
+  /** The limit used to be the highest best score that was poor, which is one below the qualifying score. */
   static migrateData(source, ...rest) {
     for (const limits of Object.values(source.rerolls ?? {})) {
-      if (limits?.best > MAX_BEST) limits.best = MAX_BEST;
+      if (limits?.best === undefined) continue;
+      if (limits.qualifying === undefined) limits.qualifying = limits.best === null ? null : Math.min(limits.best + 1, 18);
+      delete limits.best;
     }
     return super.migrateData(source, ...rest);
   }
@@ -74,7 +76,6 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
         hasDownTheLine: key === "order3",
         reroll: saved.rerolls[key] && { method: key, ...saved.rerolls[key], chance: chanceText(key, saved.rerolls[key]) }
       })),
-      maxBest: MAX_BEST,
       multiclass: saved.multiclass,
       downTheLine: saved.downTheLine,
       customize: saved.customize,
@@ -100,7 +101,7 @@ export class WizardOptionsWindow extends HandlebarsApplicationMixin(ApplicationV
       const { value } = row.querySelector(`[name="rerolls.${method}.${name}"]`);
       return value === "" ? null : Number(value);
     };
-    row.querySelector("output").textContent = chanceText(method, { modifiers: limit("modifiers"), best: limit("best") });
+    row.querySelector("output").textContent = chanceText(method, { modifiers: limit("modifiers"), qualifying: limit("qualifying") });
   }
 
   /** The options as they are in the window now, or null after telling the GM what is missing. */
@@ -136,7 +137,7 @@ const METHOD_HINTS = {
 
 /** What a method's limits mean for players, in words. */
 function chanceText(method, limits) {
-  if (limits.modifiers === null && limits.best === null) return game.i18n.localize("IMPROVED_CHARGEN.WizardOptions.Reroll.Never");
+  if (limits.modifiers === null && limits.qualifying === null) return game.i18n.localize("IMPROVED_CHARGEN.WizardOptions.Reroll.Never");
   const percent = new Intl.NumberFormat(game.i18n.lang, { style: "percent", maximumSignificantDigits: 2 });
   return game.i18n.format("IMPROVED_CHARGEN.WizardOptions.Reroll.Chance", { chance: percent.format(chancePoor(DICE[method], limits)) });
 }

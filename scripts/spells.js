@@ -248,7 +248,7 @@ export class SpellsWindow extends WizardWindow {
   static DEFAULT_OPTIONS = {
     id: `${ID}-spells`,
     position: { width: 520 },
-    actions: { viewSpell: SpellsWindow.#onViewSpell, prepare: SpellsWindow.#onPrepare, goTo: SpellsWindow.#onGoTo }
+    actions: { viewSpell: SpellsWindow.#onViewSpell, prepare: SpellsWindow.#onPrepare, showLevel: SpellsWindow.#onShowLevel }
   };
 
   static PARTS = {
@@ -261,9 +261,9 @@ export class SpellsWindow extends WizardWindow {
   #chosen;
   /** The names of spells chosen before that the character can't have any more. */
   #lost = [];
-  /** The spell level the user is looking at, and where the list was after its button was clicked. */
+  /** The spell level whose tab is open, as text. The first one until the user picks another. */
   #level = null;
-  #jumpedTo = null;
+  #search = "";
 
   get step() {
     return this.#wizard ? "class" : null;
@@ -341,6 +341,8 @@ export class SpellsWindow extends WizardWindow {
       prepared: "IMPROVED_CHARGEN.Wizard.Spells.Prepared"
     };
     const levels = [...new Set(spells.map((spell) => spell.level))].sort((a, b) => a - b);
+    const labelOf = (level) => level ? CONFIG.DND5E.spellLevels[level] : game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips");
+    this.#level ??= String(levels[0]);
     return {
       preview: this.#wizard?.preview,
       changing: !this.#wizard,
@@ -353,17 +355,11 @@ export class SpellsWindow extends WizardWindow {
         text: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.Count", { count: count[kind], limit: limits[kind] }),
         done: count[kind] >= limits[kind]
       })),
-      // Two lists are easy to scroll through. More need a way to jump.
-      jumps: levels.length > 2 && levels.map((level) => ({
-        level,
-        text: level || game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips"),
-        label: game.i18n.format("IMPROVED_CHARGEN.Wizard.Spells.GoTo", {
-          level: level ? CONFIG.DND5E.spellLevels[level] : game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips")
-        })
-      })),
+      search: this.#search,
+      tabs: levels.length > 1 && levels.map((level) => ({ level, label: labelOf(level) })),
       sections: levels.map((level) => ({
         level,
-        label: level === 0 ? game.i18n.localize("IMPROVED_CHARGEN.Wizard.Spells.Cantrips") : CONFIG.DND5E.spellLevels[level],
+        label: labelOf(level),
         spells: spells.filter((spell) => spell.level === level).map((spell) => {
           const chosen = this.#chosen.has(spell.uuid);
           const prepared = !!this.#chosen.get(spell.uuid);
@@ -397,40 +393,40 @@ export class SpellsWindow extends WizardWindow {
     this.render();
   }
 
-  static #onGoTo(event, button) {
-    const list = this.element.querySelector(`.${ID}-spells`);
-    const section = list.querySelector(`[data-level="${button.dataset.level}"]`);
-    list.scrollTop += section.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  static #onShowLevel(event, button) {
     this.#level = button.dataset.level;
-    this.#jumpedTo = list.scrollTop;
-    this.#markLevel();
+    this.#search = this.element.querySelector('[name="search"]').value = "";
+    this.element.querySelector(`.${ID}-spells`).scrollTop = 0;
+    this.#filter();
   }
 
   async _onRender(context, options) {
     await super._onRender(context, options);
-    // Every change redraws the list, so follow the new one.
-    const list = this.element.querySelector(`.${ID}-spells`);
-    list.addEventListener("scroll", () => this.#followScroll(list), { passive: true });
-    this.#followScroll(list);
+    const search = this.element.querySelector('[name="search"]');
+    search.addEventListener("input", () => {
+      this.#search = search.value;
+      this.#filter();
+    });
+    // Enter means "done typing", not "go to the next step".
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    this.#filter();
   }
 
-  /** Work out which level the user is looking at. */
-  #followScroll(list) {
-    // The last levels may be too short to reach the top, so trust the button until the user scrolls on.
-    if (this.#jumpedTo === null || Math.abs(list.scrollTop - this.#jumpedTo) > 1) {
-      this.#jumpedTo = null;
-      const sections = [...list.querySelectorAll("[data-level]")];
-      const top = list.getBoundingClientRect().top + 1;
-      const atEnd = list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
-      const section = atEnd ? sections.at(-1) : sections.findLast((each) => each.getBoundingClientRect().top <= top);
-      this.#level = (section ?? sections[0])?.dataset.level ?? null;
+  /** Show only the open tab's spells, or while searching, the spells of every level that match. */
+  #filter() {
+    const words = this.#search.trim().toLocaleLowerCase(game.i18n.lang);
+    let isEmpty = true;
+    for (const section of this.element.querySelectorAll(`.${ID}-spells [data-level]`)) {
+      const rows = [...section.querySelectorAll("[data-uuid]")];
+      for (const row of rows) row.hidden = !!words && !row.dataset.name.toLocaleLowerCase(game.i18n.lang).includes(words);
+      section.hidden = words ? rows.every((row) => row.hidden) : section.dataset.level !== this.#level;
+      isEmpty &&= section.hidden;
     }
-    this.#markLevel();
-  }
-
-  #markLevel() {
-    for (const button of this.element.querySelectorAll(`.${ID}-spell-jumps button`)) {
-      button.setAttribute("aria-current", button.dataset.level === this.#level);
+    this.element.querySelector(`.${ID}-no-spells`).hidden = !isEmpty;
+    for (const button of this.element.querySelectorAll('[data-action="showLevel"]')) {
+      button.setAttribute("aria-current", !words && button.dataset.level === this.#level);
     }
   }
 

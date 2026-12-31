@@ -5,7 +5,7 @@ import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js"
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
 import { saveWaitingImage } from "./scripts/image-files.js";
 import { isRollChange } from "./scripts/rerolls.js";
-import { colorSheet, isColorChange, recolorSheets, registerSheetColor, shareSheetColor, toggleCustomSetting } from "./scripts/sheet-color.js";
+import { colorSheet, forgetColorOf, isColorChange, recolorSheets, registerSheetColor, shareSheetColor, toggleCustomSetting } from "./scripts/sheet-color.js";
 
 Hooks.once("init", () => {
   // Now, not when first used: after an update, an open page must not mix old scripts with new templates.
@@ -49,6 +49,7 @@ Hooks.once("ready", shareSheetColor);
 
 Hooks.on("updateUser", (user, changes) => {
   if ("color" in changes || "character" in changes || isColorChange(changes)) recolorSheets();
+  if (user.isSelf && isColorChange(changes)) shareSheetColor();
   const wizardChanged = !!changes.flags?.[ID] && !isRollChange(changes.flags[ID]);
   if (wizardChanged) finishWaiting(user);
   if (!user.isSelf || !("character" in changes || "role" in changes || wizardChanged)) return;
@@ -56,6 +57,8 @@ Hooks.on("updateUser", (user, changes) => {
   // The GM's client has just created the character this player was waiting for.
   if (changes.character && isWaiting()) user.character?.sheet.render({ force: true });
 });
+
+Hooks.on("deleteActor", forgetColorOf);
 
 // The wizard's buttons, and its changes to the system's background and hit point steps.
 Hooks.on("renderActorDirectory", (directory, element) => addActorsTabButton(element));

@@ -62,7 +62,7 @@
         "RollFor": "Roll for {score}",
         "RollHere": "Click the blank dice to roll",
         "RollSix": "Roll six numbers",
-        "PoorBest": "A poor set: no score is above {score}. You can keep it or roll again.",
+        "PoorBest": "A poor set: no score is {score} or higher. You can keep it or roll again.",
         "PoorModifiers": "A poor set: the modifiers add up to {sum}. You can keep it or roll again.",
         "StartOver": "Clear all six and start over",
         "InChat": "Your rolls are in chat for the whole table",
@@ -103,7 +103,7 @@
         "Equipment": "Your character can't have this equipment any more, so choose again: {names}.",
         "Purchases": "These are no longer for sale, so they were taken off your purchases: {names}.",
         "Unknown": "Your earlier choice here could not be brought back, so choose again.",
-        "Sales": "You no longer have all of these to sell, so check what you are selling: {names}."
+        "Sales": "You no longer have all of these to trade in, so check your starting equipment: {names}."
       },
       "Customize": {
         "Label": "Customize",
@@ -119,7 +119,8 @@
         "Prepared": "Prepared",
         "Count": "{count} of {limit}",
         "Prepare": "Prepare {spell}",
-        "GoTo": "Go to {level}",
+        "Search": "Search for a spell",
+        "Nothing": "No spells match your search.",
         "Owned": "You already have this",
         "Later": "Not sure? You can change these later, with Change Spells on your character sheet's Spells tab.",
         "Left": {
@@ -155,7 +156,7 @@
       },
       "Shop": {
         "Subtitle": "Buy Equipment",
-        "Hint": "Spend your gold if you like. You can also sell your starting equipment, for half its price. Whatever you don't spend stays with you.",
+        "Hint": "Spend your gold if you like. Your starting equipment is already under Buying, and if you take something out you get its full price to spend. Whatever you don't spend stays with you.",
         "Search": "Search for an item",
         "Left": "Left to spend:",
         "All": "All",
@@ -175,13 +176,8 @@
           "Containers": "Packs",
           "Poisons": "Poisons"
         },
-        "Yours": "Yours",
-        "SellHeading": "Your equipment, to sell",
-        "Owned": "You have {count}",
-        "NoPrice": "Has no price",
-        "SellLess": "Sell one less: {item}",
-        "SellMore": "Sell one more: {item}",
-        "SellHowMany": "How many to sell: {item}"
+        "Starting": "{count} from your starting equipment",
+        "NoPrice": "Has no price"
       },
       "Image": {
         "Subtitle": "Image",
@@ -189,6 +185,7 @@
         "Choose": "Drop an image here, or click to choose one",
         "Replace": "Choose a different image",
         "Remove": "Remove image",
+        "UseRule": "It becomes your portrait and your token.",
         "ShapeRule": "Square is best, and portrait (taller than wide) works too.",
         "SizeRule": "Up to {max} × {max} pixels. If yours is larger or landscape, you choose which part to use.",
         "TypeRule": "PNG, JPEG or WebP. Moving images become still.",
@@ -267,11 +264,11 @@
       "Reroll": {
         "Title": "Players can roll a set again if:",
         "Modifiers": "its modifiers add up to at most",
-        "Best": "or its best score is at most",
+        "Qualifying": "or no score reaches the qualifying score of",
         "Off": "Off",
         "Chance": "About {chance} of sets",
         "Never": "Never: players keep every set",
-        "Hint": "Leave a reroll number empty to turn that rule off. The best score can be 17 at most, because no roll is above 18."
+        "Hint": "The set must have at least one ability score at or higher than the qualifying score. Leave a number empty to turn that rule off."
       },
       "DownTheLine": "Down the line",
       "DownTheLineHint": "Players roll for each ability, and scores stay where they land. Otherwise they make six rolls and place them freely.",
@@ -281,7 +278,7 @@
       "Shop": {
         "Title": "Shop",
         "Enabled": "Let players buy equipment",
-        "EnabledHint": "After they choose their starting equipment, they can spend the gold they have, and sell equipment for half its price.",
+        "EnabledHint": "After they choose their starting equipment, they can spend the gold they have, and trade starting equipment in for its full price.",
         "Offer": "Offer these:",
         "Magic": "Magic items",
         "MaxPrice": "Highest price, in gold",

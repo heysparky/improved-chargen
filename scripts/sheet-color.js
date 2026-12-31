@@ -42,10 +42,34 @@ export function registerSheetColor() {
  * where they choose, and only their own Foundry can be sure to have those.
  */
 export async function shareSheetColor() {
-  const { choice, custom } = getSheetColor();
   const shared = game.user.getFlag(ID, FLAG);
+  if (shared?.reset) {
+    // First, because changing the settings comes back here.
+    await game.user.setFlag(ID, FLAG, { choice: "system", custom: FIRST_CUSTOM, reset: false });
+    await game.settings.set(ID, "sheetColor", "system");
+    await game.settings.set(ID, "sheetCustomColor", FIRST_CUSTOM);
+    return;
+  }
+  const { choice, custom } = getSheetColor();
   if (shared ? shared.choice === choice && shared.custom === custom : choice === "system") return;
   await game.user.setFlag(ID, FLAG, { choice, custom });
+}
+
+/**
+ * A player's color goes with their character, so the next one starts out red. Only their own
+ * Foundry can change their settings, so the flag asks it to, at once or at their next login.
+ */
+export async function forgetColorOf(actor) {
+  if (actor.pack || actor.type !== "character") return;
+  const isOther = ({ character }) => character && character.id !== actor.id;
+  const players = game.users.filter((user) => !user.isGM);
+  const owners = players.filter((user) => actor.testUserPermission(user, "OWNER"));
+  // The server may already have taken the character off its player.
+  const player = players.find((user) => user._source.character === actor.id) ?? (owners.length === 1 ? owners[0] : null);
+  if (!player || isOther(player)) return;
+  if ((player.getFlag(ID, FLAG)?.choice ?? "system") === "system") return;
+  const { activeGM } = game.users;
+  if (activeGM ? activeGM.isSelf : player.isSelf) await player.setFlag(ID, FLAG, { choice: "system", reset: true });
 }
 
 /** Is this change to a user about their color? */
