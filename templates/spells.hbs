@@ -9,18 +9,20 @@
         <span {{#if done}}class="done"{{/if}}>{{localize label}} <strong>{{text}}</strong></span>
         {{/each}}
       </div>
-      {{#if jumps}}
-      <div class="improved-chargen-spell-jumps">
-        {{#each jumps}}<button type="button" data-action="goTo" data-level="{{level}}" aria-label="{{label}}" data-tooltip>{{text}}</button>{{/each}}
+      <input type="search" class="improved-chargen-spells-search" name="search" value="{{search}}" autocomplete="off" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Spells.Search"}}" aria-label="{{localize "IMPROVED_CHARGEN.Wizard.Spells.Search"}}">
+      {{#if tabs}}
+      <div class="improved-chargen-spell-tabs">
+        {{#each tabs}}<button type="button" data-action="showLevel" data-level="{{level}}">{{label}}</button>{{/each}}
       </div>
       {{/if}}
       <div class="improved-chargen-spells">
+        <p class="improved-chargen-no-spells" hidden>{{localize "IMPROVED_CHARGEN.Wizard.Spells.Nothing"}}</p>
         {{#each sections}}
         <div class="items-section card" data-level="{{level}}">
           <div class="items-header header"><h4 class="item-name">{{label}}</h4></div>
           <ul class="item-list unlist">
             {{#each spells}}
-            <li class="item flexrow" data-uuid="{{uuid}}">
+            <li class="item flexrow" data-uuid="{{uuid}}" data-name="{{name}}">
               <div class="item-name flexrow" data-action="viewSpell" data-tooltip-html="{{tooltip}}" data-tooltip-class="dnd5e2 dnd5e-tooltip item-tooltip document-tooltip" data-tooltip-direction="RIGHT">
                 <img class="gold-icon" src="{{img}}" alt="">
                 <div class="name-stacked">

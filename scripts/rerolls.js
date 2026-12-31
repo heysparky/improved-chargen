@@ -14,8 +14,8 @@ const OTHER_FLAG = "otherRolls";
  * dice. The 2024 rules have none.
  */
 export const REROLL_LIMITS = {
-  best3: { modifiers: 0, best: 13 },
-  order3: { modifiers: -3, best: 11 }
+  best3: { modifiers: 0, qualifying: 14 },
+  order3: { modifiers: -3, qualifying: 12 }
 };
 
 const modifier = (score) => Math.floor((score - 10) / 2);
@@ -25,20 +25,17 @@ const modifier = (score) => Math.floor((score - 10) / 2);
  * @param {object[]} rolls
  * @param {object} limits                    A limit that is null is off.
  * @param {number|null} limits.modifiers     The highest modifier total that is poor.
- * @param {number|null} limits.best          The highest best score that is poor.
+ * @param {number|null} limits.qualifying    The score that at least one ability must have, or more.
  */
-export function whyPoor(rolls, { modifiers, best }) {
+export function whyPoor(rolls, { modifiers, qualifying }) {
   if (!rolls.every(Boolean)) return null;
   const totals = rolls.map((roll) => roll.total);
-  if (best !== null && Math.max(...totals) <= best) return game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PoorBest", { score: best });
+  if (qualifying !== null && Math.max(...totals) < qualifying) return game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PoorBest", { score: qualifying });
   const sum = totals.reduce((total, score) => total + modifier(score), 0);
   if (modifiers === null || sum > modifiers) return null;
   const signed = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "exceptZero" });
   return game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PoorModifiers", { sum: signed.format(sum) });
 }
-
-/** The highest limit for a best score. With 18 every set would be poor, because no score is above that. */
-export const MAX_BEST = 17;
 
 /** How likely each score is, with this many dice and the best three counting. */
 function scoreChances(dice) {
@@ -53,16 +50,16 @@ function scoreChances(dice) {
 }
 
 /** The chance that a set of six is poor, from 0 to 1. */
-export function chancePoor(dice, { modifiers, best }) {
+export function chancePoor(dice, { modifiers, qualifying }) {
   const scores = scoreChances(dice);
-  // The chance of each modifier total so far, for sets with a score above the limit and sets without.
+  // The chance of each modifier total so far, for sets with a qualifying score and sets without.
   let sums = new Map([["0,false", 1]]);
   for (let i = 0; i < ABILITIES.length; i++) {
     const next = new Map();
     for (const [key, chance] of sums) {
       const [sum, good] = key.split(",");
       for (const [score, likely] of scores) {
-        const to = `${Number(sum) + modifier(score)},${good === "true" || best === null || score > best}`;
+        const to = `${Number(sum) + modifier(score)},${good === "true" || qualifying === null || score >= qualifying}`;
         next.set(to, (next.get(to) ?? 0) + chance * likely);
       }
     }
