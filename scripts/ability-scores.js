@@ -35,19 +35,16 @@ export function newScoreState() {
 /** Do rolls stay with the ability they were made for? Only 3d6 can, if the GM wants it. */
 const inTurn = (method, options) => method === "order3" && options.downTheLine;
 
-/** The numbers in one ability's list, each group from high to low: those still free, and those an ability has. */
-const listChoices = (values, order, index) => {
-  const choices = values
-    .map((value, i) => ({
-      index: i,
-      value,
-      used: order.includes(i),
-      selected: i === order[index],
-      taken: i !== order[index] && order.includes(i)
-    }))
+/** The numbers in one ability's list: those still free, then a line and those an ability has, each from high to low. */
+const listValues = (values, order, index) => {
+  const isUsed = ({ index: i }) => order.includes(i);
+  const list = values
+    .map((value, i) => ({ index: i, value, selected: i === order[index], taken: i !== order[index] && order.includes(i) }))
     .filter(({ value }) => value)
-    .sort((a, b) => b.value - a.value);
-  return { free: choices.filter(({ used }) => !used), used: choices.filter(({ used }) => used) };
+    .sort((a, b) => isUsed(a) - isUsed(b) || b.value - a.value);
+  const firstUsed = list.findIndex(isUsed);
+  if (firstUsed > 0) list[firstUsed].line = true;
+  return list;
 };
 
 /** A typed score as a number, or null if it is empty or not allowed. */
@@ -194,7 +191,7 @@ export class AbilityScoresWindow extends WizardWindow {
           canRoll: downTheLine && !rolls[index],
           label: CONFIG.DND5E.abilities[key].label,
           modifier: formatModifier(score),
-          choices: order && listChoices(values, order, index),
+          values: order && listValues(values, order, index),
           dice: rolls?.[order ? order[index] : index]?.dice,
           canDecrease: score > 8,
           canIncrease: score < 15 && COSTS[score + 1] - COSTS[score] <= left
