@@ -35,31 +35,19 @@ export function newScoreState() {
 /** Do rolls stay with the ability they were made for? Only 3d6 can, if the GM wants it. */
 const inTurn = (method, options) => method === "order3" && options.downTheLine;
 
-/**
- * The numbers in one ability's list, each group from high to low: first those still free, then those in use, with
- * the ability that has each one.
- */
+/** The numbers in one ability's list, each group from high to low: those still free, and those an ability has. */
 const listChoices = (values, order, index) => {
   const choices = values
-    .map((value, i) => {
-      const owner = order.indexOf(i);
-      const taken = owner !== -1 && owner !== index;
-      const ability = taken && CONFIG.DND5E.abilities[ABILITIES[owner]].label;
-      return {
-        index: i,
-        value,
-        used: owner !== -1,
-        selected: owner === index,
-        taken,
-        label: taken ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.UsedBy", { score: value, ability }) : value
-      };
-    })
+    .map((value, i) => ({
+      index: i,
+      value,
+      used: order.includes(i),
+      selected: i === order[index],
+      taken: i !== order[index] && order.includes(i)
+    }))
     .filter(({ value }) => value)
     .sort((a, b) => b.value - a.value);
-  return [
-    { label: "IMPROVED_CHARGEN.Wizard.Scores.Unused", values: choices.filter(({ used }) => !used) },
-    { label: "IMPROVED_CHARGEN.Wizard.Scores.Used", values: choices.filter(({ used }) => used) }
-  ].filter(({ values }) => values.length);
+  return { free: choices.filter(({ used }) => !used), used: choices.filter(({ used }) => used) };
 };
 
 /** A typed score as a number, or null if it is empty or not allowed. */
