@@ -1,5 +1,5 @@
 import { ID, TEMPLATES } from "./scripts/constants.js";
-import { onAbilityScoreFlow, onHitPointFlow, onHitPointRoll, onHitPointsRolled, refreshWizard, startWizard } from "./scripts/wizard.js";
+import { onAbilityScoreFlow, onCompendiumBrowser, onHitPointFlow, onHitPointRoll, onHitPointsRolled, refreshWizard, startWizard } from "./scripts/wizard.js";
 import { addActorsTabButton, addSheetButton, addSpellsButton } from "./scripts/wizard-buttons.js";
 import { WizardOptions, WizardOptionsWindow } from "./scripts/wizard-options.js";
 import { createWaiting, isWaiting } from "./scripts/new-character.js";
@@ -60,13 +60,14 @@ Hooks.on("updateUser", (user, changes) => {
 
 Hooks.on("deleteActor", forgetColorOf);
 
-// The wizard's buttons, and its changes to the system's background and hit point steps.
+// The wizard's buttons, and its changes to the system's background, hit point and spell choices.
 Hooks.on("renderActorDirectory", (directory, element) => addActorsTabButton(element));
 Hooks.on("renderCharacterActorSheet", addSheetButton);
 Hooks.on("renderCharacterActorSheet", addSpellsButton);
 Hooks.on("renderCharacterActorSheet", colorSheet);
 Hooks.on("renderSettingsConfig", toggleCustomSetting);
 Hooks.on("renderAbilityScoreImprovementFlow", onAbilityScoreFlow);
+Hooks.on("renderCompendiumBrowser", onCompendiumBrowser);
 Hooks.on("renderHitPointsFlow", onHitPointFlow);
 Hooks.on("dnd5e.preRollClassHitPoints", onHitPointRoll);
 Hooks.on("dnd5e.rollClassHitPoints", onHitPointsRolled);
