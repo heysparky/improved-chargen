@@ -37,6 +37,9 @@ export function whyPoor(rolls, { modifiers, best }) {
   return game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.PoorModifiers", { sum: signed.format(sum) });
 }
 
+/** The highest limit for a best score. With 18 every set would be poor, because no score is above that. */
+export const MAX_BEST = 17;
+
 /** How likely each score is, with this many dice and the best three counting. */
 function scoreChances(dice) {
   const chances = new Map();

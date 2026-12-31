@@ -40,13 +40,13 @@ export function addActorsTabButton(element) {
   else header.prepend(entry);
 }
 
-/** For whoever may edit a character that has no species, background or class yet. */
+/** Under the favorites, which every tab shows, for whoever may edit a character that has no species, background or class yet. */
 export function addSheetButton(sheet, element) {
   element.querySelector(`.${ID}-create`)?.remove();
   const { actor } = sheet;
   if (!sheet.isEditable || actor.pack || actor.isToken) return;
   if (actor.items.some((item) => ["race", "background", "class"].includes(item.type))) return;
-  element.querySelector('[data-tab="details"] .pills-lg')?.before(createButton(() => startWizard({ actor })));
+  element.querySelector(".sheet-body .sidebar .favorites")?.after(createButton(() => startWizard({ actor })));
 }
 
 /** On the Spells tab, for whoever may edit a character whose class chooses spells. Each class's button is beside its card. */
