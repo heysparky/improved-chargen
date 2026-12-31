@@ -65,6 +65,26 @@ function selectOnlyOne({ element, selected }) {
 }
 
 /**
+ * In the list where a feat's or feature's spells are chosen, lock the other spells once
+ * the player has as many as they may choose, as our own spells window does. The system
+ * would let them go on, and only turn off its Select button.
+ */
+export function limitSpellPicks({ element, options, selected }) {
+  const { max } = options.selection;
+  if (!max || !options.filters.locked?.types?.has("spell")) return;
+  const lock = () => {
+    const isFull = selected.size >= max;
+    for (const box of element.querySelectorAll('[name="selected"]')) {
+      box.toggleAttribute("disabled", isFull && !selected.has(box.getAttribute("value")));
+    }
+  };
+  element.addEventListener("change", lock);
+  // The list draws its rows after the window, and more of them on scrolling or filtering, without calling a hook.
+  new MutationObserver(lock).observe(element, { childList: true, subtree: true });
+  lock();
+}
+
+/**
  * Add the chosen item to a character that exists only in memory. A class is
  * added with all of its levels, and the choices of each of them.
  * @param {object} [options]

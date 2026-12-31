@@ -2,7 +2,7 @@ import { ID, MAX_LEVEL, placeOf } from "./constants.js";
 import { BACK } from "./back-button.js";
 import { NameWindow } from "./name.js";
 import { AbilityScoresWindow, newScoreState } from "./ability-scores.js";
-import { chooseOrigin, addOrigin, changeBackgroundScores } from "./origin-steps.js";
+import { chooseOrigin, addOrigin, changeBackgroundScores, limitSpellPicks } from "./origin-steps.js";
 import { ClassesWindow, describeNeeds, findUnmet, getScores, shareLevels } from "./classes.js";
 import { SpellsWindow, addSpells, getSpellChoices } from "./spells.js";
 import { EquipmentWindow, addEquipment, getEquipmentChoices } from "./equipment.js";
@@ -33,6 +33,11 @@ export function refreshWizard() {
 /** Called when the system draws an ability score step in its advancement window. */
 export function onAbilityScoreFlow(flow, element) {
   if (current && flow.manager === current.app) changeBackgroundScores(flow, element, current.options);
+}
+
+/** Called when the system draws a compendium list, such as the one for a feat's spells. */
+export function onCompendiumBrowser(browser, element, context, options) {
+  if (current && options.isFirstRender) limitSpellPicks(browser);
 }
 
 /** The class level that hit points are being chosen for, as a key for its roll. */
