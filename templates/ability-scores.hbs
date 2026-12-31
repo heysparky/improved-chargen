@@ -56,10 +56,14 @@
           {{#each abilities}}
           <li data-score="{{key}}" {{#if broken}}class="improved-chargen-too-low"{{/if}}>
             <label for="improved-chargen-score-{{key}}">{{label}}</label>
-            {{#if values}}
+            {{#if choices}}
             <select id="improved-chargen-score-{{key}}" data-ability="{{key}}">
               <option value="">{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}</option>
-              {{#each values}}<option value="{{index}}" {{#if selected}}selected{{/if}} {{#if taken}}class="improved-chargen-taken"{{/if}}>{{value}}</option>{{/each}}
+              {{#each choices}}
+              <optgroup label="{{localize label}}">
+                {{#each values}}<option value="{{index}}" {{#if selected}}selected{{/if}} {{#if taken}}class="improved-chargen-taken"{{/if}}>{{label}}</option>{{/each}}
+              </optgroup>
+              {{/each}}
             </select>
             {{else if @root.typed}}
             <input type="number" id="improved-chargen-score-{{key}}" data-typed="{{key}}" value="{{text}}" min="{{@root.typed.min}}" max="{{@root.typed.max}}" step="1" placeholder="{{localize "IMPROVED_CHARGEN.Wizard.Scores.None"}}">

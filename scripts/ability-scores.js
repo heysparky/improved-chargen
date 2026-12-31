@@ -35,6 +35,33 @@ export function newScoreState() {
 /** Do rolls stay with the ability they were made for? Only 3d6 can, if the GM wants it. */
 const inTurn = (method, options) => method === "order3" && options.downTheLine;
 
+/**
+ * The numbers in one ability's list, each group from high to low: first those still free, then those in use, with
+ * the ability that has each one.
+ */
+const listChoices = (values, order, index) => {
+  const choices = values
+    .map((value, i) => {
+      const owner = order.indexOf(i);
+      const taken = owner !== -1 && owner !== index;
+      const ability = taken && CONFIG.DND5E.abilities[ABILITIES[owner]].label;
+      return {
+        index: i,
+        value,
+        used: owner !== -1,
+        selected: owner === index,
+        taken,
+        label: taken ? game.i18n.format("IMPROVED_CHARGEN.Wizard.Scores.UsedBy", { score: value, ability }) : value
+      };
+    })
+    .filter(({ value }) => value)
+    .sort((a, b) => b.value - a.value);
+  return [
+    { label: "IMPROVED_CHARGEN.Wizard.Scores.Unused", values: choices.filter(({ used }) => !used) },
+    { label: "IMPROVED_CHARGEN.Wizard.Scores.Used", values: choices.filter(({ used }) => used) }
+  ].filter(({ values }) => values.length);
+};
+
 /** A typed score as a number, or null if it is empty or not allowed. */
 function readTyped(text) {
   const score = Number(text);
@@ -179,15 +206,7 @@ export class AbilityScoresWindow extends WizardWindow {
           canRoll: downTheLine && !rolls[index],
           label: CONFIG.DND5E.abilities[key].label,
           modifier: formatModifier(score),
-          values: order && values
-            .map((value, i) => ({
-              index: i,
-              value,
-              selected: i === order[index],
-              taken: i !== order[index] && order.includes(i)
-            }))
-            .filter(({ value }) => value)
-            .sort((a, b) => b.value - a.value),
+          choices: order && listChoices(values, order, index),
           dice: rolls?.[order ? order[index] : index]?.dice,
           canDecrease: score > 8,
           canIncrease: score < 15 && COSTS[score + 1] - COSTS[score] <= left
